@@ -52,6 +52,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -74,7 +76,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: ./scripts/android-smoke.sh teste.apk
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: capturas, path: smoke }
+          script: bash -o pipefail -c './scripts/android-smoke.sh teste.apk 2>&1 | tee smoke-registo.txt'
+      - name: Guardar o APK e as capturas no ramo ci-resultados
+        # Um só commit, substituído a cada execução, para não encher o histórico.
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: |
+          mkdir -p out && cp apk/*.apk out/ && cp -r smoke smoke-registo.txt out/ || true
+          cd out
+          git init -q -b ci-resultados
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Resultado de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-resultados

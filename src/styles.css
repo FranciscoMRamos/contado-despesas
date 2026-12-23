@@ -59,6 +59,9 @@ main { padding: 20px 16px calc(var(--nav-h) + 32px + var(--sab)); }
 .nav-add svg { box-sizing: content-box; padding: 6px 14px; margin: -6px 0 -3px; border-radius: 16px; background: var(--primary); color: var(--on-primary); }
 .brand, .desktop-only, .nav .nav-voice { display: none; }
 
+/* Uma coluna que nunca cresce para lá do ecrã por causa de um texto comprido. */
+.page, .form, .settings, .filters, .columns, .field { grid-template-columns: minmax(0, 1fr); }
+
 /* ---- Superfícies ---- */
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .card > h2, .card-head { margin-bottom: 16px; }
