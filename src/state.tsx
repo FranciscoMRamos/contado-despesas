@@ -10,7 +10,7 @@ import type { DayKey, Expense } from './domain/types';
 import type { NamedCategory } from './domain/voice/suggest';
 import { createI18n, type I18n } from './i18n';
 import { detectLanguage, LANGS, type Lang } from './i18n/languages';
-import { isAndroid, Widget } from './platform/native';
+import { isAndroid, Theme, Widget } from './platform/native';
 import { scheduleSnapshot } from './platform/snapshot';
 
 export interface Toast { text: string; undo?: () => Promise<unknown> }
@@ -96,8 +96,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'auto' && media.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e131d' : '#f3f5fa');
-      if (isAndroid) void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+      const color = dark ? '#0e131d' : '#f3f5fa';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+      if (isAndroid) {
+        void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+        void Theme.setBackground({ color });
+      }
     };
     apply();
     media.addEventListener('change', apply);

@@ -19,3 +19,6 @@ export interface WidgetPlugin {
   pin(): Promise<{ supported: boolean }>;
 }
 export const Widget = registerPlugin<WidgetPlugin>('Widget');
+
+/** Cor por trás das barras do sistema (android/…/ThemePlugin.java). */
+export const Theme = registerPlugin<{ setBackground(options: { color: string }): Promise<void> }>('Theme');

@@ -6,6 +6,7 @@ import { ensureSeeded } from './data/db';
 import { createI18n } from './i18n';
 import { detectLanguage } from './i18n/languages';
 import { connectAndroid } from './platform/android';
+import { isAndroid } from './platform/native';
 import { restoreSnapshotIfEmpty } from './platform/snapshot';
 import { AppProvider } from './state';
 import './styles.css';
@@ -28,6 +29,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 const root = createRoot(document.getElementById('root')!);
 connectAndroid();
+if (import.meta.env.PROD && !isAndroid) void navigator.serviceWorker?.register('./sw.js').catch(console.error);
 try {
   await restoreSnapshotIfEmpty();
   await ensureSeeded();

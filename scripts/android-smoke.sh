@@ -26,7 +26,7 @@ wait_for() {
     xy=$(find_xy "$1"); [ -n "$xy" ] && return 0
     sleep 1
   done
-  echo "FALHOU: não apareceu \"$1\""; shot "falha"; adb logcat -d | grep -iE "$PKG|chromium|Capacitor|AndroidRuntime" | tail -60; exit 1
+  echo "FALHOU: não apareceu \"$1\""; shot "falha"; adb logcat -d | grep -E "$PKG|Capacitor|FATAL" | tail -40; exit 1
 }
 tap() { wait_for "$1"; adb shell input tap $xy; sleep 1; }
 
@@ -38,7 +38,7 @@ adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $P
 wait_for "New expense"; sleep 1
 adb shell input text "12.50"; sleep 1
 shot 2-adicionar
-tap "E.g. Rent" || true
+tap "Description"  # tocar na etiqueta põe o cursor no campo
 adb shell input text "Dinner"; sleep 1
 adb shell input keyevent KEYCODE_ENTER
 wait_for "12.50"; shot 3-guardada

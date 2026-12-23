@@ -12,6 +12,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // O registo é feito em main.tsx, só na web: no Android os ficheiros já vêm dentro da app.
+      injectRegister: false,
       includeAssets: ['icon.svg', 'icon-192.png'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
       manifest: {
