@@ -45,7 +45,7 @@ wait_for "12.50"; shot 3-guardada
 
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
-wait_for "Dinner"; shot 4-persistiu
+wait_for "1 recorded in total"; shot 4-persistiu
 echo "OK: a despesa sobreviveu a fechar a app"
 
 adb shell run-as $PKG true 2>/dev/null || true
