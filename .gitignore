@@ -1,0 +1,7 @@
+node_modules
+dist
+*.keystore
+*.jks
+*.apk
+.DS_Store
+coverage
