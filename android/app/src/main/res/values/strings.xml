@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Contado</string>
+    <string name="title_activity_main" translatable="false">Contado</string>
+    <string name="package_name" translatable="false">pt.contado.app</string>
+    <string name="custom_url_scheme" translatable="false">pt.contado.app</string>
+    <string name="shortcut_voice">Speak</string>
+    <string name="shortcut_add">Add expense</string>
+    <string name="widget_expense_description">Month total, add button and microphone</string>
+    <string name="widget_voice_description">Button to dictate an expense</string>
+    <string name="widget_zero">€0.00</string>
+</resources>

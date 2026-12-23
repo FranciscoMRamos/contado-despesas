@@ -1,0 +1,130 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { db, DEFAULT_SETTINGS, type Settings } from './data/db';
+import { loadSettings } from './data/repository';
+import { periodOf } from './domain/periods';
+import { todayKey } from './domain/dates';
+import { inRange, sum } from './domain/stats';
+import type { DayKey, Expense } from './domain/types';
+import type { NamedCategory } from './domain/voice/suggest';
+import { createI18n, type I18n } from './i18n';
+import { detectLanguage, LANGS, type Lang } from './i18n/languages';
+import { isAndroid, Widget } from './platform/native';
+import { scheduleSnapshot } from './platform/snapshot';
+
+export interface Toast { text: string; undo?: () => Promise<unknown> }
+
+interface AppState {
+  /** Todas as despesas, das mais recentes para as mais antigas. */
+  expenses: readonly Expense[];
+  categories: readonly NamedCategory[];
+  categoryOf: (id: string) => NamedCategory;
+  settings: Settings;
+  today: DayKey;
+  i18n: I18n;
+  deviceLang: Lang;
+  toast: Toast | null;
+  showToast: (toast: Toast | null) => void;
+}
+
+const Context = createContext<AppState | null>(null);
+export const useApp = (): AppState => {
+  const state = use(Context);
+  if (!state) throw new Error('useApp fora de AppProvider');
+  return state;
+};
+
+/** O dia atual; muda sozinho à meia-noite e quando a app volta ao primeiro plano. */
+function useToday(): DayKey {
+  const [today, setToday] = useState(() => todayKey());
+  useEffect(() => {
+    const check = () => setToday(todayKey());
+    const timer = setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return today;
+}
+
+function useDeviceLanguage(): Lang {
+  const [lang, setLang] = useState(() => detectLanguage(navigator.languages));
+  useEffect(() => {
+    const update = () => setLang(detectLanguage(navigator.languages));
+    window.addEventListener('languagechange', update);
+    return () => window.removeEventListener('languagechange', update);
+  }, []);
+  return lang;
+}
+
+const byNewest = (a: Expense, b: Expense) =>
+  b.date < a.date ? -1 : b.date > a.date ? 1 : b.createdAt - a.createdAt;
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const expenses = useLiveQuery(async () => (await db.expenses.toArray()).sort(byNewest));
+  const rawCategories = useLiveQuery(() => db.categories.orderBy('order').toArray());
+  const settings = useLiveQuery(loadSettings);
+  const today = useToday();
+  const deviceLang = useDeviceLanguage();
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  const chosen = settings?.language ?? DEFAULT_SETTINGS.language;
+  const lang = LANGS.find((l) => l === chosen) ?? deviceLang;
+  const i18n = useMemo(() => createI18n(lang), [lang]);
+
+  const categories = useMemo(
+    () => rawCategories?.map((c): NamedCategory => ({ ...c, label: c.name ?? i18n.t(`cat.${c.key ?? 'other'}`) })),
+    [rawCategories, i18n],
+  );
+  const categoryOf = useCallback(
+    (id: string): NamedCategory =>
+      categories?.find((c) => c.id === id) ??
+      { id, key: 'other', name: null, label: i18n.t('cat.other'), color: 'slate', icon: 'shapes', order: 999, updatedAt: 0 },
+    [categories, i18n],
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.locale;
+  }, [i18n]);
+
+  const theme = settings?.theme ?? 'auto';
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'auto' && media.matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e131d' : '#f3f5fa');
+      if (isAndroid) void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+
+  // Depois de cada alteração: atualizar a cópia de recuperação e o widget.
+  useEffect(() => {
+    if (!expenses || !rawCategories) return;
+    scheduleSnapshot();
+    if (!isAndroid) return;
+    const month = periodOf('month', today);
+    void Widget.update({
+      month: today.slice(0, 7),
+      total: i18n.money(sum(inRange(expenses, month.start, month.end))),
+      empty: i18n.money(0),
+      label: i18n.t('dash.month', { month: i18n.month(today) }),
+      emptyLabel: i18n.t('stats.total'),
+    }).catch((e) => console.error('widget', e));
+  }, [expenses, rawCategories, today, i18n]);
+
+  const state = useMemo(
+    () =>
+      expenses && categories && settings
+        ? { expenses, categories, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast }
+        : null,
+    [expenses, categories, categoryOf, settings, today, i18n, deviceLang, toast],
+  );
+  return state && <Context value={state}>{children}</Context>;
+}

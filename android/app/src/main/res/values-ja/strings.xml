@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice">話す</string>
+    <string name="shortcut_add">支出を追加</string>
+    <string name="widget_expense_description">今月の合計、追加ボタン、マイク</string>
+    <string name="widget_voice_description">声で支出を記録するボタン</string>
+    <string name="widget_zero">€0.00</string>
+</resources>

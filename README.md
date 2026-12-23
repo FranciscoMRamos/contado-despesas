@@ -1,0 +1,54 @@
+# Contado
+
+App de gestão de despesas pessoais: regista a escrever ou por voz, com estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
+
+## Começar
+
+É preciso Node 24 ou mais recente.
+
+```bash
+npm install
+npm run dev      # app em http://localhost:5173
+npm test         # testes dos cálculos, da voz e dos dados
+npm run build    # versão web final em dist/
+```
+
+`dist/` são ficheiros estáticos e pode ser servida por qualquer alojamento com HTTPS (o microfone e a instalação exigem HTTPS).
+
+## Arquitetura
+
+| Pasta | Responsabilidade |
+| --- | --- |
+| `src/domain` | Regras puras, sem interface: dinheiro, datas, períodos, estatísticas, interpretação da voz |
+| `src/data` | Base de dados local (IndexedDB), cópias de segurança, CSV, demonstração |
+| `src/platform` | O que muda entre web e Android: voz, widget, ficheiros |
+| `src/i18n` | Os 9 idiomas e os formatos de moeda e data |
+| `src/features` | Um ficheiro por ecrã |
+| `src/charts`, `src/ui` | Gráficos em SVG e componentes comuns |
+| `android/` | Projeto Android (Capacitor), com o widget e o reconhecimento de voz nativo |
+
+Regras que mantêm os cálculos certos:
+
+- O dinheiro é guardado em **cêntimos inteiros**; as datas são `AAAA-MM-DD`, sem hora nem fuso.
+- Toda a escrita passa por `src/data/repository.ts`. É aí que se acrescenta uma futura sincronização: cada registo já tem `id` único e `updatedAt`.
+- Nada é apagado automaticamente. Eliminar uma categoria muda as suas despesas para outra.
+- Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
+- A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
+
+### Acrescentar coisas
+
+- **Um idioma:** `src/i18n/languages.ts`, um ficheiro em `src/i18n/locales` (o TypeScript indica as chaves em falta), as palavras da voz em `src/domain/voice` e `android/app/src/main/res/values-xx`.
+- **Um campo na despesa:** `src/domain/types.ts`, uma nova `version()` em `src/data/db.ts` se precisar de índice, a validação em `src/data/backup.ts` e o formulário.
+
+## Android
+
+O APK é gerado pelo GitHub Actions (`.github/workflows/android.yml`) a cada envio para `main`, e testado num emulador. Também se pode abrir a pasta `android/` no Android Studio depois de `npm run android:sync`.
+
+### Assinar o APK
+
+O Android só aceita uma atualização assinada com **a mesma chave** da versão instalada. A chave não está no repositório. Para o GitHub gerar APKs já assinados, cria dois segredos em *Settings > Secrets and variables > Actions*:
+
+- `CONTADO_KEYSTORE_BASE64`: o ficheiro da chave em base64
+- `CONTADO_KEYSTORE_PASSWORD`: a palavra-passe
+
+Para lançar uma versão nova, sobe o `version` no `package.json`.

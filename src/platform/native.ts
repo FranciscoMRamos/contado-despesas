@@ -1,0 +1,21 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+export const isAndroid = Capacitor.getPlatform() === 'android';
+
+/** Reconhecimento de voz do Android (android/…/VoicePlugin.java). */
+export interface VoicePlugin {
+  available(): Promise<{ available: boolean }>;
+  start(options: { language: string }): Promise<void>;
+  stop(): Promise<void>;
+  cancel(): Promise<void>;
+  addListener(event: 'partial' | 'final', fn: (data: { text: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'error', fn: (data: { kind: string }) => void): Promise<PluginListenerHandle>;
+}
+export const Voice = registerPlugin<VoicePlugin>('Voice');
+
+/** Widget do ecrã principal (android/…/WidgetPlugin.java). */
+export interface WidgetPlugin {
+  update(data: { month: string; total: string; empty: string; label: string; emptyLabel: string }): Promise<void>;
+  pin(): Promise<{ supported: boolean }>;
+}
+export const Widget = registerPlugin<WidgetPlugin>('Widget');

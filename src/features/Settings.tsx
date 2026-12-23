@@ -1,0 +1,131 @@
+import { ChevronRight, Download, FileSpreadsheet, FlaskConical, MonitorDown, Shapes, Trash2, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { createBackup, mergeBackup, parseBackup } from '../data/backup';
+import { toCsv } from '../data/csv';
+import type { Settings as SettingsData } from '../data/db';
+import { loadDemo, removeDemo } from '../data/demo';
+import { deleteAllExpenses, updateSettings } from '../data/repository';
+import { LANGS, LANGUAGES } from '../i18n/languages';
+import { exportFile } from '../platform/files';
+import { useInstallPrompt } from '../platform/install';
+import { isAndroid, Widget } from '../platform/native';
+import { href } from '../router';
+import { useApp } from '../state';
+import { Modal } from '../ui/components';
+
+export function Settings() {
+  const { settings, i18n, expenses, categoryOf, deviceLang, showToast, today } = useApp();
+  const { t } = i18n;
+  const file = useRef<HTMLInputElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const install = useInstallPrompt();
+  const hasDemo = expenses.some((e) => e.demo);
+
+  const exporting = (work: () => Promise<void>) => () =>
+    void work().catch((e) => {
+      console.error(e);
+      showToast({ text: t('set.exportError') });
+    });
+
+  const importBackup = async (f: File) => {
+    try {
+      const n = await mergeBackup(parseBackup(await f.text()));
+      showToast({ text: t('set.imported', { n: i18n.number(n) }) });
+    } catch (e) {
+      console.error(e);
+      showToast({ text: t('set.importError') });
+    }
+  };
+
+  const pin = async () => {
+    const { supported } = await Widget.pin().catch(() => ({ supported: false }));
+    if (!supported) showToast({ text: t('set.widgetManual') });
+  };
+
+  return (
+    <div className="page page-narrow">
+      <h1>{t('nav.settings')}</h1>
+
+      <a className="card row-link" href={href('categories')}><Shapes size={20} /><span>{t('nav.categories')}</span><ChevronRight size={18} /></a>
+
+      <section className="card settings">
+        <label className="setting">
+          <span>{t('set.language')}</span>
+          <select className="input" value={settings.language} onChange={(e) => void updateSettings({ language: e.target.value })}>
+            <option value="auto">{t('set.languageAuto', { name: LANGUAGES[deviceLang].name })}</option>
+            {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANGUAGES[l].name}</option>)}
+          </select>
+        </label>
+        <label className="setting">
+          <span>{t('set.theme')}</span>
+          <select className="input" value={settings.theme} onChange={(e) => void updateSettings({ theme: e.target.value as SettingsData['theme'] })}>
+            <option value="auto">{t('set.themeAuto')}</option>
+            <option value="light">{t('set.themeLight')}</option>
+            <option value="dark">{t('set.themeDark')}</option>
+          </select>
+        </label>
+      </section>
+
+      <section className="card settings">
+        <h2>{t('set.voice')}</h2>
+        <label className="setting">
+          <span>{t('set.voiceAuto')}<small>{t('set.voiceAutoHint')}</small></span>
+          <input type="checkbox" className="switch" role="switch" checked={settings.voiceAutoSave} onChange={(e) => void updateSettings({ voiceAutoSave: e.target.checked })} />
+        </label>
+      </section>
+
+      {isAndroid && (
+        <section className="card settings">
+          <h2>{t('set.widget')}</h2>
+          <p className="muted">{t('set.widgetHint')}</p>
+          <button type="button" className="button quiet" onClick={() => void pin()}>{t('set.widgetAdd')}</button>
+        </section>
+      )}
+
+      <section className="card settings">
+        <h2>{t('set.data')}</h2>
+        <p className="muted">{t('set.dataHint')}</p>
+        <div className="actions">
+          {install && <button type="button" className="action" onClick={() => void install()}><MonitorDown size={20} />{t('set.install')}</button>}
+          <button type="button" className="action" onClick={exporting(async () => exportFile(`contado-${today}.json`, JSON.stringify(await createBackup()), 'application/json'))}><Download size={20} />{t('set.export')}</button>
+          <button type="button" className="action" onClick={() => file.current?.click()}><Upload size={20} />{t('set.import')}</button>
+          <button
+            type="button" className="action"
+            onClick={exporting(() => exportFile(
+              `contado-${today}.csv`,
+              toCsv([t('form.date'), t('form.description'), t('form.category'), `${t('form.amount')} (€)`, t('form.notes')], expenses, (id) => categoryOf(id).label, i18n.date),
+              'text/csv',
+            ))}
+          ><FileSpreadsheet size={20} />{t('set.exportCsv')}</button>
+          {hasDemo ? (
+            <button type="button" className="action" onClick={() => void removeDemo().then(() => showToast({ text: t('set.demoRemoved') }))}><FlaskConical size={20} />{t('set.demoRemove')}</button>
+          ) : (
+            <button type="button" className="action" onClick={() => void loadDemo()}><FlaskConical size={20} />{t('set.demoAdd')}</button>
+          )}
+          {expenses.length > 0 && <button type="button" className="action action-danger" onClick={() => setConfirming(true)}><Trash2 size={20} />{t('set.deleteAll')}</button>}
+        </div>
+        <input
+          ref={file} type="file" accept=".json,application/json" hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void importBackup(f);
+          }}
+        />
+      </section>
+      <p className="muted version">Contado · {t('set.version', { v: __APP_VERSION__ })}</p>
+
+      {confirming && (
+        <Modal title={t('set.deleteAllTitle')} onClose={() => setConfirming(false)}>
+          <div className="form">
+            <p>{t('set.deleteAllBody', { n: i18n.expenses(expenses.length) })}</p>
+            <div className="form-actions">
+              <button type="button" className="button quiet" onClick={() => setConfirming(false)}>{t('common.cancel')}</button>
+              <button type="button" className="button danger-solid" onClick={() => void deleteAllExpenses().then(() => { setConfirming(false); showToast({ text: t('set.deletedAll') }); })}>{t('common.delete')}</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+import { ChartNoAxesColumn, House, List, Mic, Plus, Settings as Gear, Shapes, type LucideIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { Expense } from './domain/types';
+import { Categories } from './features/Categories';
+import { Dashboard } from './features/Dashboard';
+import { ExpenseForm } from './features/ExpenseForm';
+import { History } from './features/History';
+import { Settings } from './features/Settings';
+import { Stats } from './features/Stats';
+import { Voice } from './features/Voice';
+import type { Key } from './i18n';
+import { go, href, useLocation, type Route } from './router';
+import { useApp } from './state';
+import { Modal, ToastHost } from './ui/components';
+
+const NAV: { route: Route; label: Key; icon: LucideIcon; desktopOnly?: boolean }[] = [
+  { route: 'dashboard', label: 'nav.dashboard', icon: House },
+  { route: 'stats', label: 'nav.stats', icon: ChartNoAxesColumn },
+  { route: 'add', label: 'nav.add', icon: Plus },
+  { route: 'history', label: 'nav.history', icon: List },
+  { route: 'categories', label: 'nav.categories', icon: Shapes, desktopOnly: true },
+  { route: 'settings', label: 'nav.settings', icon: Gear },
+];
+
+export function App() {
+  const { i18n } = useApp();
+  const { t } = i18n;
+  const { route, params } = useLocation();
+  const [editing, setEditing] = useState<Expense | null>(null);
+
+  useEffect(() => {
+    setEditing(null);
+    scrollTo(0, 0);
+  }, [route]);
+
+  return (
+    <div className="shell">
+      <nav className="nav" aria-label="Contado">
+        <a className="brand" href={href('dashboard')}><img src="./icon.svg" alt="" width={34} height={34} />Contado</a>
+        {NAV.map(({ route: r, label, icon: Icon, desktopOnly }) => (
+          <a
+            key={r} href={href(r)} className={`nav-item nav-${r}${desktopOnly ? ' desktop-only' : ''}`}
+            aria-current={route === r || (r === 'settings' && route === 'categories') ? 'page' : undefined}
+          >
+            <Icon size={22} /><span>{t(label)}</span>
+          </a>
+        ))}
+        <a className="button voice nav-voice" href={href('voice', { ouvir: '1' })}><Mic size={20} />{t('nav.voice')}</a>
+      </nav>
+
+      <main>
+        {route === 'dashboard' && <Dashboard onOpen={setEditing} />}
+        {route === 'add' && (
+          <div className="page page-narrow">
+            <header className="page-head">
+              <h1>{t('form.new')}</h1>
+              <a className="button voice" href={href('voice', { ouvir: '1' })}><Mic size={18} />{t('nav.voice')}</a>
+            </header>
+            <section className="card"><ExpenseForm onDone={() => go('dashboard')} autoFocus allowAnother /></section>
+          </div>
+        )}
+        {route === 'voice' && <Voice key={params.get('ouvir') ?? ''} autoStart={params.has('ouvir')} />}
+        {route === 'stats' && <Stats />}
+        {route === 'history' && <History onOpen={setEditing} />}
+        {route === 'categories' && <Categories />}
+        {route === 'settings' && <Settings />}
+      </main>
+
+      {editing && (
+        <Modal title={t('form.edit')} onClose={() => setEditing(null)}>
+          <ExpenseForm expense={editing} onDone={() => setEditing(null)} />
+        </Modal>
+      )}
+      <ToastHost />
+    </div>
+  );
+}

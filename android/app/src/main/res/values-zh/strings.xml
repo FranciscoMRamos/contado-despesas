@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice">语音</string>
+    <string name="shortcut_add">添加支出</string>
+    <string name="widget_expense_description">本月总额、添加按钮和麦克风</string>
+    <string name="widget_voice_description">语音记录支出的按钮</string>
+    <string name="widget_zero">€0.00</string>
+</resources>

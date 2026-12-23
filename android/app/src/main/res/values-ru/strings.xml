@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice">Сказать</string>
+    <string name="shortcut_add">Добавить расход</string>
+    <string name="widget_expense_description">Сумма за месяц, добавление и микрофон</string>
+    <string name="widget_voice_description">Кнопка для записи расхода голосом</string>
+    <string name="widget_zero">0,00 €</string>
+</resources>

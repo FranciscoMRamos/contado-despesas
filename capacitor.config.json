@@ -1,0 +1,6 @@
+{
+  "appId": "pt.contado.app",
+  "appName": "Contado",
+  "webDir": "dist",
+  "backgroundColor": "#f3f5fa"
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice">Parler</string>
+    <string name="shortcut_add">Ajouter une dépense</string>
+    <string name="widget_expense_description">Total du mois, ajout et micro</string>
+    <string name="widget_voice_description">Bouton pour dicter une dépense</string>
+    <string name="widget_zero">0,00 €</string>
+</resources>

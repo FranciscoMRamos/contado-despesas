@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Teste no emulador: abre a app, regista uma despesa, confirma que ela sobrevive a
+# fechar a app, coloca o widget e abre o microfone a partir dele. Guarda capturas em smoke/.
+set -euo pipefail
+APK=$1
+PKG=pt.contado.app
+mkdir -p smoke
+shot() { adb exec-out screencap -p > "smoke/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/ui.xml 2>/dev/null || true; }
+# Centro do primeiro elemento cujo texto ou descrição contém $1.
+find_xy() {
+  dump | python3 -c '
+import re, sys
+want = sys.argv[1]
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    a = dict(re.findall(r"([\w-]+)=\"([^\"]*)\"", node))
+    if want in a.get("text", "") or want in a.get("content-desc", ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", a["bounds"]))
+        if x2 > x1 and y2 > y1:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+' "$1"
+}
+wait_for() {
+  for _ in $(seq 25); do
+    xy=$(find_xy "$1"); [ -n "$xy" ] && return 0
+    sleep 1
+  done
+  echo "FALHOU: não apareceu \"$1\""; shot "falha"; adb logcat -d | grep -iE "$PKG|chromium|Capacitor|AndroidRuntime" | tail -60; exit 1
+}
+tap() { wait_for "$1"; adb shell input tap $xy; sleep 1; }
+
+adb install -r "$APK"
+adb shell am start -W -n $PKG/.MainActivity
+wait_for "Record your first expense"; shot 1-inicio
+
+adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
+wait_for "New expense"; sleep 1
+adb shell input text "12.50"; sleep 1
+shot 2-adicionar
+tap "E.g. Rent" || true
+adb shell input text "Dinner"; sleep 1
+adb shell input keyevent KEYCODE_ENTER
+wait_for "12.50"; shot 3-guardada
+
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+wait_for "Dinner"; shot 4-persistiu
+echo "OK: a despesa sobreviveu a fechar a app"
+
+adb shell run-as $PKG true 2>/dev/null || true
+adb root >/dev/null 2>&1 && sleep 3 && adb wait-for-device
+adb shell "ls -la /data/data/$PKG/files" | grep contado-snapshot && echo "OK: cópia de recuperação criada"
+
+tap "Settings"; adb shell input swipe 500 1500 500 700 300; sleep 1
+tap "Add to home screen"; sleep 2; shot 5-pedir-widget
+for label in "Add to home screen" "Add automatically" "Add to Home screen" "ADD AUTOMATICALLY"; do
+  xy=$(find_xy "$label"); [ -n "$xy" ] && adb shell input tap $xy && break
+done
+sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 6-widget
+wait_for "12.50"; echo "OK: o widget mostra o total do mês"
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+tap "Speak"; sleep 2; shot 7-voz-pelo-widget
+wait_for "Add by voice"; echo "OK: o widget abre a voz"
+adb logcat -d | grep -E "FATAL EXCEPTION" -A8 && exit 1
+echo "TUDO OK"

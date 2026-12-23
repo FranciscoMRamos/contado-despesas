@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice">Sprechen</string>
+    <string name="shortcut_add">Ausgabe hinzufügen</string>
+    <string name="widget_expense_description">Monatssumme, Hinzufügen und Mikrofon</string>
+    <string name="widget_voice_description">Taste zum Diktieren einer Ausgabe</string>
+    <string name="widget_zero">0,00 €</string>
+</resources>

@@ -1,0 +1,143 @@
+import { CalendarDays, X } from 'lucide-react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import type { ColorId, DayKey, Expense } from '../domain/types';
+import type { NamedCategory } from '../domain/voice/suggest';
+import { useApp } from '../state';
+import { iconFor } from './icons';
+
+export const colorVar = (id: ColorId) => `var(--c-${id})`;
+const tint = (id: ColorId) => ({ '--tint': colorVar(id) }) as CSSProperties;
+
+export function CategoryBadge({ category, small }: { category: Pick<NamedCategory, 'icon' | 'color'>; small?: boolean }) {
+  const Icon = iconFor(category.icon);
+  return (
+    <span className={small ? 'badge badge-small' : 'badge'} style={tint(category.color)} aria-hidden>
+      <Icon size={small ? 15 : 20} strokeWidth={2.1} />
+    </span>
+  );
+}
+
+/** Janela modal nativa: prende o foco, fecha com Esc ou ao tocar fora. */
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { i18n } = useApp();
+  const id = useId();
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-labelledby={id}
+      onCancel={(e) => {
+        // O "cancel" de um seletor de ficheiros lá dentro também sobe até aqui.
+        if (e.target !== ref.current) return;
+        e.preventDefault();
+        onClose();
+      }}
+      onMouseDown={(e) => e.target === ref.current && onClose()}
+    >
+      <div className="modal-body">
+        <header className="modal-head">
+          <h2 id={id}>{title}</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label={i18n.t('common.close')}><X size={20} /></button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * O seletor de datas nativo com o texto no formato do idioma da app (DD/MM/AAAA em
+ * português), porque os navegadores mostram a data no formato do sistema.
+ */
+export function DateField({ value, onChange, label, placeholder, min, max, invalid }: {
+  value: DayKey | ''; onChange: (value: DayKey | '') => void; label: string;
+  placeholder?: string; min?: string; max?: string; invalid?: boolean;
+}) {
+  const { i18n } = useApp();
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      <span className={`input date-field${invalid ? ' invalid' : ''}`}>
+        <span className={value ? '' : 'muted'}>{value ? i18n.date(value) : placeholder}</span>
+        <CalendarDays size={18} aria-hidden />
+        <input
+          type="date" value={value} min={min} max={max ?? '9999-12-31'} aria-invalid={invalid || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => {
+            try { e.currentTarget.showPicker(); } catch { /* o navegador abre-o sozinho */ }
+          }}
+        />
+      </span>
+    </label>
+  );
+}
+
+/** Filtro de categorias com seleção múltipla; nada escolhido significa todas. */
+export function CategoryFilter({ selected, onChange }: { selected: ReadonlySet<string>; onChange: (next: Set<string>) => void }) {
+  const { categories, i18n } = useApp();
+  return (
+    <div className="chips" role="group" aria-label={i18n.t('stats.filter')}>
+      <button type="button" className="chip" aria-pressed={selected.size === 0} onClick={() => onChange(new Set())}>{i18n.t('common.all')}</button>
+      {categories.map((c) => (
+        <button
+          key={c.id} type="button" className="chip" aria-pressed={selected.has(c.id)}
+          onClick={() => {
+            const next = new Set(selected);
+            if (!next.delete(c.id)) next.add(c.id);
+            onChange(next);
+          }}
+        >
+          <i className="dot" style={tint(c.color)} />{c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ExpenseRow({ expense, onOpen, showDate }: { expense: Expense; onOpen: (e: Expense) => void; showDate?: boolean }) {
+  const { categoryOf, i18n, today } = useApp();
+  const category = categoryOf(expense.categoryId);
+  return (
+    <li>
+      <button type="button" className="expense" onClick={() => onOpen(expense)}>
+        <CategoryBadge category={category} />
+        <span className="expense-main">
+          <strong>{expense.description}</strong>
+          <small>
+            {category.label}
+            {showDate && <> · {expense.date === today ? i18n.t('common.today') : i18n.date(expense.date)}</>}
+            {expense.notes && <> · {expense.notes}</>}
+          </small>
+        </span>
+        <span className="expense-amount">{i18n.money(expense.amount)}</span>
+      </button>
+    </li>
+  );
+}
+
+export function ToastHost() {
+  const { toast, showToast, i18n } = useApp();
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => showToast(null), toast.undo ? 7000 : 3500);
+    return () => clearTimeout(timer);
+  }, [toast, showToast]);
+  return (
+    <div className="toast-area" role="status">
+      {toast && (
+        <div className="toast">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button type="button" onClick={() => { void toast.undo!(); showToast(null); }}>{i18n.t('common.undo')}</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

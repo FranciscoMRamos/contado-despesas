@@ -1,0 +1,96 @@
+import { LANGUAGES, type Lang } from './languages';
+import { pt, type Dictionary, type Key } from './locales/pt';
+import { en } from './locales/en';
+import { es } from './locales/es';
+import { it } from './locales/it';
+import { de } from './locales/de';
+import { fr } from './locales/fr';
+import { ru } from './locales/ru';
+import { zh } from './locales/zh';
+import { ja } from './locales/ja';
+import { addDays, toUTC } from '../domain/dates';
+import { periodOf, type Period } from '../domain/periods';
+import type { Cents, DayKey } from '../domain/types';
+
+export const DICTIONARIES: Record<Lang, Dictionary> = { pt, en, es, it, de, fr, ru, zh, ja };
+
+export type { Key };
+export type I18n = ReturnType<typeof createI18n>;
+
+/** Textos e formatos (moeda, datas, números) de um idioma. */
+export function createI18n(lang: Lang) {
+  const dict = DICTIONARIES[lang];
+  const { locale } = LANGUAGES[lang];
+  const t = (key: Key, vars: Record<string, string | number> = {}): string =>
+    dict[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''));
+
+  const date = (options: Intl.DateTimeFormatOptions) => {
+    const f = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+    return (d: DayKey) => f.format(toUTC(d));
+  };
+  const currency = (options: Intl.NumberFormatOptions = {}) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', useGrouping: 'always' as never, ...options });
+  const full = currency();
+  const round = currency({ maximumFractionDigits: 0, minimumFractionDigits: 0 });
+  const compact = currency({ notation: 'compact', maximumFractionDigits: 1, minimumFractionDigits: 0 });
+  const count = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+  const plural = new Intl.PluralRules(locale);
+
+  // Em português, espanhol, italiano e francês o formato longo dá DD/MM/AAAA.
+  const short = date({ day: '2-digit', month: '2-digit', year: 'numeric' });
+  const dayMonth = date({ day: '2-digit', month: '2-digit' });
+  const month = date({ month: 'long' });
+  const monthShort = date({ month: 'short' });
+  const monthYear = date({ month: 'long', year: 'numeric' });
+  const weekdayShort = date({ weekday: 'short' });
+  const longDay = date({ weekday: 'long', day: 'numeric', month: 'long' });
+  const capital = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+
+  const range = (start: DayKey, end: DayKey): string => {
+    if (start === end) return short(start);
+    return start.slice(0, 4) === end.slice(0, 4) ? `${dayMonth(start)} – ${short(end)}` : `${short(start)} – ${short(end)}`;
+  };
+
+  return {
+    lang,
+    locale,
+    t,
+    money: (c: Cents) => full.format(c / 100),
+    /** Para eixos: sem cêntimos, abreviado a partir de 10 000. */
+    moneyAxis: (c: Cents) => (Math.abs(c) >= 1_000_000 ? compact : round).format(c / 100),
+    number: (n: number) => count.format(n),
+    percent: (r: number) => percent.format(r),
+    decimal: (1.5).toLocaleString(locale).charAt(1),
+    expenses: (n: number) => {
+      const rule = plural.select(n);
+      const form = rule === 'one' || rule === 'few' || rule === 'many' ? rule : 'other';
+      return t(`common.expenses.${form}`, { n: count.format(n) });
+    },
+    date: short,
+    dayMonth,
+    month,
+    monthShort: (d: DayKey) => capital(monthShort(d).replace('.', '')),
+    weekdayShort: (d: DayKey) => capital(weekdayShort(d).replace('.', '')),
+    dayHeading: (d: DayKey, today: DayKey) =>
+      d === today ? t('common.today')
+        : d === addDays(today, -1) ? t('common.yesterday')
+          : d.slice(0, 4) === today.slice(0, 4) ? capital(longDay(d)) : short(d),
+    range,
+    period: (p: Period): string => {
+      switch (p.kind) {
+        case 'week': return range(p.start, p.end);
+        case 'month': return capital(monthYear(p.start));
+        case 'quarter': return t('stats.quarterN', { n: p.index, year: p.year });
+        case 'semester': return t('stats.semesterN', { n: p.index, year: p.year });
+        case 'year': return String(p.year);
+      }
+    },
+    /** O intervalo comparado: o nome do período se estiver completo, as datas se for parcial. */
+    comparisonRange(kind: Period['kind'], start: DayKey, end: DayKey): string {
+      const p = periodOf(kind, start);
+      if (p.end !== end) return range(start, end);
+      return kind === 'month' ? monthYear(start) : this.period(p);
+    },
+  };
+}

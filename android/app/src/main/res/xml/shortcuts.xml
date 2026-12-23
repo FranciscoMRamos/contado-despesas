@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="voice" android:enabled="true" android:icon="@drawable/shortcut_voice" android:shortcutShortLabel="@string/shortcut_voice">
+        <intent android:action="android.intent.action.VIEW" android:data="contado://voz" android:targetPackage="pt.contado.app" android:targetClass="pt.contado.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="add" android:enabled="true" android:icon="@drawable/shortcut_add" android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="android.intent.action.VIEW" android:data="contado://adicionar" android:targetPackage="pt.contado.app" android:targetClass="pt.contado.app.MainActivity" />
+    </shortcut>
+</shortcuts>
