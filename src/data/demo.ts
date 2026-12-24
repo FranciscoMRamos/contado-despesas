@@ -1,4 +1,4 @@
-import { addDays, parts, todayKey } from '../domain/dates';
+import { addDays, FIRST_DAY, parts, todayKey } from '../domain/dates';
 import type { DefaultCategoryKey, Expense } from '../domain/types';
 import { db } from './db';
 
@@ -24,6 +24,7 @@ export async function loadDemo(): Promise<void> {
     for (let day = (p * 5) % every, i = 0; day < 425; day += every, i++) {
       const date = addDays(today, -day);
       const wobble = every === 30 && key !== 'bills' ? 1 : 0.8 + ((i * 37 + p * 11 + parts(date).month * 5) % 41) / 100;
+      if (date < FIRST_DAY) continue;
       rows.push({
         id: `demo-${p}-${i}`, amount: Math.round(euros * wobble * 100), description, categoryId, date,
         notes: '', createdAt: now - day * 1000, updatedAt: now, demo: true,

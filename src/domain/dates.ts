@@ -4,6 +4,9 @@ import type { DayKey } from './types';
  * Toda a aritmética de datas usa UTC internamente sobre datas civis,
  * por isso as mudanças de hora nunca deslocam uma despesa de dia.
  */
+/** A app só aceita e mostra despesas a partir daqui. */
+export const FIRST_DAY: DayKey = '2024-01-01';
+
 const DAY_MS = 86_400_000;
 const pad = (n: number, size = 2) => String(n).padStart(size, '0');
 
@@ -31,6 +34,13 @@ export const todayKey = (now: Date = new Date()): DayKey =>
 export const addDays = (day: DayKey, n: number): DayKey => {
   const p = parts(day);
   return makeDay(p.year, p.month, p.day + n);
+};
+
+/** Mesmo dia `n` meses depois; se não existir (31 de fevereiro), o último dia do mês. */
+export const addMonths = (day: DayKey, n: number): DayKey => {
+  const p = parts(day);
+  const last = parts(makeDay(p.year, p.month + n + 1, 0)).day;
+  return makeDay(p.year, p.month + n, Math.min(p.day, last));
 };
 
 /** Dias de `a` até `b` (0 se forem iguais). */

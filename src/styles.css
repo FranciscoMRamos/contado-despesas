@@ -55,7 +55,7 @@ main { padding: 20px 16px calc(var(--nav-h) + 32px + var(--sab)); }
 }
 .nav-item { height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink-2); font-size: .7rem; font-weight: 550; min-width: 0; }
 .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-item[aria-current] { color: var(--primary); }
+.nav-item[aria-current], .nav-parent { color: var(--primary); }
 .nav-add svg { box-sizing: content-box; padding: 6px 14px; margin: -6px 0 -3px; border-radius: 16px; background: var(--primary); color: var(--on-primary); }
 .brand, .desktop-only, .nav .nav-voice { display: none; }
 
@@ -112,6 +112,7 @@ section.card > .expense-list { padding: 0; margin: -8px -10px; }
 .expense-main { flex: 1; min-width: 0; display: grid; }
 .expense-main strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .expense-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-mark { vertical-align: -1px; margin-right: 5px; }
 .expense-amount { font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .day { display: grid; gap: 8px; }
 .day h2 { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 0; }
@@ -313,6 +314,7 @@ th:first-child, td:first-child { text-align: left; }
   .brand { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 720; letter-spacing: -.02em; padding: 0 10px 20px; }
   .nav-item { height: 48px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 14px; font-size: .98rem; }
   .nav-item[aria-current] { background: var(--primary-soft); }
+  .nav-parent { color: var(--ink-2); }
   .nav-add svg { padding: 0; margin: 0; background: none; color: inherit; }
   .nav .desktop-only { display: flex; }
   .nav .nav-voice { display: inline-flex; margin-top: auto; }
@@ -330,3 +332,4 @@ th:first-child, td:first-child { text-align: left; }
   *, ::before, ::after { transition: none !important; }
   .mic-on { animation: none; box-shadow: 0 0 0 10px color-mix(in srgb, var(--voice) 40%, transparent); }
 }
+.modal-hint { margin: -4px 0 16px; font-size: .92rem; }

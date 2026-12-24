@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Equal } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BarChart, LineChart, type LineSeries } from '../charts/charts';
-import { addDays } from '../domain/dates';
+import { addDays, FIRST_DAY } from '../domain/dates';
 import { nextPeriod, PERIOD_KINDS, periodOf, previousPeriod, type Period, type PeriodKind } from '../domain/periods';
 import { computeStats, filterByCategories, type Comparison } from '../domain/stats';
 import { useApp } from '../state';
@@ -47,7 +47,9 @@ export function Stats() {
   const move = (p: Period) => setAnchor(p.start === current.start ? null : p.start);
 
   // O ano é sempre mostrado sozinho; o anterior só entra se o utilizador pedir.
-  const compare = kind !== 'year' || compareYear;
+  // Antes de 2024 não há nada para mostrar nem para comparar.
+  const canGoBack = period.start > FIRST_DAY;
+  const compare = canGoBack && (kind !== 'year' || compareYear);
   const top = stats.byCategory[0];
 
   const bucketTitle = (b: (typeof stats.buckets)[number]) =>
@@ -76,7 +78,7 @@ export function Stats() {
           ))}
         </div>
         <div className="period-nav">
-          <button type="button" className="icon-button" onClick={() => move(previousPeriod(period))} aria-label={t('stats.prev')}><ChevronLeft /></button>
+          <button type="button" className="icon-button" disabled={!canGoBack} onClick={() => move(previousPeriod(period))} aria-label={t('stats.prev')}><ChevronLeft /></button>
           <strong aria-live="polite">{i18n.period(period)}</strong>
           <button type="button" className="icon-button" disabled={!canGoNext} onClick={() => move(nextPeriod(period))} aria-label={t('stats.next')}><ChevronRight /></button>
           {!isCurrent && <button type="button" className="link" onClick={() => setAnchor(null)}>{t('stats.current')}</button>}
@@ -89,7 +91,7 @@ export function Stats() {
           <span>{t('stats.total')}</span>
           <strong>{i18n.money(stats.total)}</strong>
           {compare ? <Delta comparison={stats.comparison} kind={kind} /> : null}
-          {kind === 'year' && (
+          {kind === 'year' && canGoBack && (
             <label className="check"><input type="checkbox" checked={compareYear} onChange={(e) => setCompareYear(e.target.checked)} />{t('stats.compareYear', { year: period.year - 1 })}</label>
           )}
         </div>

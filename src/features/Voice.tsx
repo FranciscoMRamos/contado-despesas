@@ -1,6 +1,7 @@
 import { Mic, Square } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { deleteExpense, findTwin, newId, saveExpense } from '../data/repository';
+import { FIRST_DAY } from '../domain/dates';
 import { parseVoice, type VoiceDraft } from '../domain/voice/parse';
 import { speechLocale } from '../i18n/languages';
 import type { Key } from '../i18n';
@@ -33,13 +34,14 @@ export function Voice({ autoStart }: { autoStart: boolean }) {
     const value = parseVoice(text, { lang: now.lang, today, categories, history: expenses });
     setHeard(text);
     const { amount, description } = value;
-    if (settings.voiceAutoSave && amount && description) {
+    // Uma despesa que se repete, ou com data fora do permitido, passa sempre pela confirmação.
+    if (settings.voiceAutoSave && amount && description && !value.repeat && value.date >= FIRST_DAY) {
       const id = newId();
       const categoryId = value.categoryId ?? categories.find((c) => c.key === 'other')?.id;
       if (categoryId && !findTwin(expenses, { id, amount, description, date: value.date })) {
         try {
           await saveExpense({ id, amount, description, categoryId, date: value.date, notes: '' });
-          showToast({ text: `${description} · ${now.money(amount)}`, undo: () => deleteExpense(id) });
+          showToast({ text: `${description} · ${now.money(amount)} · ${now.date(value.date)}`, undo: () => deleteExpense(id) });
           go('dashboard');
           return;
         } catch (e) {

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { DEFAULT_CATEGORY_KEYS, type Category, type ColorId, type DefaultCategoryKey, type Expense } from '../domain/types';
+import { DEFAULT_CATEGORY_KEYS, type Category, type ColorId, type DefaultCategoryKey, type Expense, type Recurring } from '../domain/types';
 
 export interface Settings {
   /** "auto" segue o idioma do dispositivo. */
@@ -15,16 +15,19 @@ interface MetaRow { key: string; value: unknown }
 class ContadoDB extends Dexie {
   expenses!: EntityTable<Expense, 'id'>;
   categories!: EntityTable<Category, 'id'>;
+  recurring!: EntityTable<Recurring, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor() {
     super('contado');
-    // Para mudar a estrutura, acrescentar version(2) com upgrade(); nunca alterar a versão 1.
+    // Para mudar a estrutura, acrescentar uma version() nova; nunca alterar as anteriores.
     this.version(1).stores({
       expenses: 'id, date, categoryId',
       categories: 'id, order',
       meta: 'key',
     });
+    // 1.1: despesas automáticas.
+    this.version(2).stores({ recurring: 'id, categoryId' });
   }
 }
 export const db = new ContadoDB();

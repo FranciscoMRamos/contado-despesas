@@ -1,5 +1,6 @@
-import { CalendarDays, X } from 'lucide-react';
+import { CalendarDays, Repeat, X } from 'lucide-react';
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { FIRST_DAY } from '../domain/dates';
 import type { ColorId, DayKey, Expense } from '../domain/types';
 import type { NamedCategory } from '../domain/voice/suggest';
 import { useApp } from '../state';
@@ -67,7 +68,7 @@ export function DateField({ value, onChange, label, placeholder, min, max, inval
         <span className={value ? '' : 'muted'}>{value ? i18n.date(value) : placeholder}</span>
         <CalendarDays size={18} aria-hidden />
         <input
-          type="date" value={value} min={min} max={max ?? '9999-12-31'} aria-invalid={invalid || undefined}
+          type="date" value={value} min={min ?? FIRST_DAY} max={max ?? '9999-12-31'} aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
           onClick={(e) => {
             try { e.currentTarget.showPicker(); } catch { /* o navegador abre-o sozinho */ }
@@ -110,6 +111,7 @@ export function ExpenseRow({ expense, onOpen, showDate }: { expense: Expense; on
         <span className="expense-main">
           <strong>{expense.description}</strong>
           <small>
+            {expense.recurringId && <Repeat size={12} className="auto-mark" role="img" aria-label={i18n.t('auto.title')} />}
             {category.label}
             {showDate && <> · {expense.date === today ? i18n.t('common.today') : i18n.date(expense.date)}</>}
             {expense.notes && <> · {expense.notes}</>}

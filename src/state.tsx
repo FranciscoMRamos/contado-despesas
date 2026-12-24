@@ -1,12 +1,12 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db, DEFAULT_SETTINGS, type Settings } from './data/db';
-import { loadSettings } from './data/repository';
+import { createDueExpenses, loadSettings } from './data/repository';
 import { periodOf } from './domain/periods';
 import { todayKey } from './domain/dates';
 import { inRange, sum } from './domain/stats';
-import type { DayKey, Expense } from './domain/types';
+import type { DayKey, Expense, Recurring } from './domain/types';
 import type { NamedCategory } from './domain/voice/suggest';
 import { createI18n, type I18n } from './i18n';
 import { detectLanguage, LANGS, type Lang } from './i18n/languages';
@@ -19,6 +19,8 @@ interface AppState {
   /** Todas as despesas, das mais recentes para as mais antigas. */
   expenses: readonly Expense[];
   categories: readonly NamedCategory[];
+  /** Regras das despesas automáticas. */
+  recurring: readonly Recurring[];
   categoryOf: (id: string) => NamedCategory;
   settings: Settings;
   today: DayKey;
@@ -66,6 +68,7 @@ const byNewest = (a: Expense, b: Expense) =>
 export function AppProvider({ children }: { children: ReactNode }) {
   const expenses = useLiveQuery(async () => (await db.expenses.toArray()).sort(byNewest));
   const rawCategories = useLiveQuery(() => db.categories.orderBy('order').toArray());
+  const recurring = useLiveQuery(() => db.recurring.toArray());
   const settings = useLiveQuery(loadSettings);
   const today = useToday();
   const deviceLang = useDeviceLanguage();
@@ -108,9 +111,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', apply);
   }, [theme]);
 
+  // Ao abrir, ao mudar o dia e ao alterar uma regra: criar as despesas automáticas em falta.
+  const latestI18n = useRef(i18n);
+  latestI18n.current = i18n;
+  useEffect(() => {
+    if (!recurring?.some((r) => r.doneUntil < today)) return;
+    createDueExpenses(today)
+      .then((n) => {
+        if (n > 0) setToast({ text: latestI18n.current.t('auto.created', { n: latestI18n.current.expenses(n) }) });
+      })
+      .catch((e) => console.error('despesas automáticas', e));
+  }, [recurring, today]);
+
   // Depois de cada alteração: atualizar a cópia de recuperação e o widget.
   useEffect(() => {
-    if (!expenses || !rawCategories) return;
+    if (!expenses || !rawCategories || !recurring) return;
     scheduleSnapshot();
     if (!isAndroid) return;
     const month = periodOf('month', today);
@@ -121,14 +136,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       label: i18n.t('dash.month', { month: i18n.month(today) }),
       emptyLabel: i18n.t('stats.total'),
     }).catch((e) => console.error('widget', e));
-  }, [expenses, rawCategories, today, i18n]);
+  }, [expenses, rawCategories, recurring, today, i18n]);
 
   const state = useMemo(
     () =>
-      expenses && categories && settings
-        ? { expenses, categories, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast }
+      expenses && categories && recurring && settings
+        ? { expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast }
         : null,
-    [expenses, categories, categoryOf, settings, today, i18n, deviceLang, toast],
+    [expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast],
   );
   return state && <Context value={state}>{children}</Context>;
 }

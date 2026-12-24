@@ -1,10 +1,11 @@
-import { ChartNoAxesColumn, House, List, Mic, Plus, Settings as Gear, Shapes, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesColumn, House, List, Mic, Plus, Repeat, Settings as Gear, Shapes, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Expense } from './domain/types';
 import { Categories } from './features/Categories';
 import { Dashboard } from './features/Dashboard';
 import { ExpenseForm } from './features/ExpenseForm';
 import { History } from './features/History';
+import { RecurringExpenses } from './features/RecurringExpenses';
 import { Settings } from './features/Settings';
 import { Stats } from './features/Stats';
 import { Voice } from './features/Voice';
@@ -18,6 +19,7 @@ const NAV: { route: Route; label: Key; icon: LucideIcon; desktopOnly?: boolean }
   { route: 'stats', label: 'nav.stats', icon: ChartNoAxesColumn },
   { route: 'add', label: 'nav.add', icon: Plus },
   { route: 'history', label: 'nav.history', icon: List },
+  { route: 'recurring', label: 'nav.recurring', icon: Repeat, desktopOnly: true },
   { route: 'categories', label: 'nav.categories', icon: Shapes, desktopOnly: true },
   { route: 'settings', label: 'nav.settings', icon: Gear },
 ];
@@ -39,8 +41,8 @@ export function App() {
         <a className="brand" href={href('dashboard')}><img src="./icon.svg" alt="" width={34} height={34} />Contado</a>
         {NAV.map(({ route: r, label, icon: Icon, desktopOnly }) => (
           <a
-            key={r} href={href(r)} className={`nav-item nav-${r}${desktopOnly ? ' desktop-only' : ''}`}
-            aria-current={route === r || (r === 'settings' && route === 'categories') ? 'page' : undefined}
+            key={r} href={href(r)} className={`nav-item nav-${r}${desktopOnly ? ' desktop-only' : ''}${r === 'settings' && (route === 'categories' || route === 'recurring') ? ' nav-parent' : ''}`}
+            aria-current={route === r ? 'page' : undefined}
           >
             <Icon size={22} /><span>{t(label)}</span>
           </a>
@@ -62,6 +64,7 @@ export function App() {
         {route === 'voice' && <Voice key={params.get('ouvir') ?? ''} autoStart={params.has('ouvir')} />}
         {route === 'stats' && <Stats />}
         {route === 'history' && <History onOpen={setEditing} />}
+        {route === 'recurring' && <RecurringExpenses />}
         {route === 'categories' && <Categories />}
         {route === 'settings' && <Settings />}
       </main>

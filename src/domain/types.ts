@@ -4,6 +4,8 @@ export type Cents = number;
 /** Data civil no formato AAAA-MM-DD, sem hora nem fuso horário. */
 export type DayKey = string;
 
+export type Repeat = 'week' | 'month' | 'year';
+
 export interface Expense {
   id: string;
   amount: Cents;
@@ -16,6 +18,24 @@ export interface Expense {
   updatedAt: number;
   /** Marcada quando pertence aos dados de demonstração. */
   demo?: boolean;
+  /** Regra que a criou, se for uma despesa automática. */
+  recurringId?: string;
+}
+
+/** Regra que cria uma despesa igual todas as semanas, meses ou anos. */
+export interface Recurring {
+  id: string;
+  amount: Cents;
+  description: string;
+  categoryId: string;
+  notes: string;
+  every: Repeat;
+  /** Data de que partem as repetições; fixa o dia do mês (31 passa a 28 ou 30 quando preciso). */
+  start: DayKey;
+  /** Repetições até este dia, inclusive, já foram tratadas e não voltam a ser criadas. */
+  doneUntil: DayKey;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Category {

@@ -1,6 +1,6 @@
 # Contado
 
-App de gestão de despesas pessoais: regista a escrever ou por voz, com estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
+App de gestão de despesas pessoais: regista a escrever ou por voz (com o dia, se o disseres), repete sozinha as despesas fixas e mostra estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
 
 ## Começar
 
@@ -32,6 +32,8 @@ Regras que mantêm os cálculos certos:
 - O dinheiro é guardado em **cêntimos inteiros**; as datas são `AAAA-MM-DD`, sem hora nem fuso.
 - Toda a escrita passa por `src/data/repository.ts`. É aí que se acrescenta uma futura sincronização: cada registo já tem `id` único e `updatedAt`.
 - Nada é apagado automaticamente. Eliminar uma categoria muda as suas despesas para outra.
+- A app trabalha com datas desde 1 de janeiro de 2024 (`FIRST_DAY` em `src/domain/dates.ts`). Registos mais antigos não são apagados.
+- As despesas automáticas (renda, assinaturas) são criadas quando a app abre, com a data certa mesmo que tenham passado vários dias. O `id` junta a regra e a data, por isso nunca se repetem. Editar a regra só muda as próximas.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
 
