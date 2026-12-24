@@ -37,7 +37,7 @@ export function LimitEditor({ category, onClose }: { category: NamedCategory; on
           <span className="field-label">{t('limit.one')}</span>
           <span className="amount-box">
             <input
-              inputMode="decimal" autoComplete="off" placeholder={`0${i18n.decimal}00`} value={amount} autoFocus maxLength={16}
+              inputMode="decimal" autoComplete="off" placeholder={`0${i18n.decimal}00`} value={amount} data-autofocus maxLength={16}
               aria-invalid={!!error} onChange={(e) => { setAmount(e.target.value); setError(null); }}
             />
             <b aria-hidden>€</b>

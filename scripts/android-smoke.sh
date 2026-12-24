@@ -69,7 +69,7 @@ wait_for "Add by voice"; echo "OK: o widget abre a voz"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell am start -W -a android.intent.action.VIEW -d contado://inicio -n $PKG/.MainActivity
 tap "Settings"; tap "Monthly limits"; tap "Restaurants"
-wait_for "Monthly limit"; adb shell input text "10"; sleep 1; shot 8-limite
+wait_for "Save"; adb shell input text "10"; sleep 1; shot 8-limite
 adb shell input keyevent KEYCODE_ENTER
 wait_for "Restaurants: over the limit"; shot 9-aviso-na-app
 adb shell cmd statusbar expand-notifications; sleep 2; shot 10-notificacao
