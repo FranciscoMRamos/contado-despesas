@@ -30,6 +30,9 @@ wait_for() {
 }
 tap() { wait_for "$1"; adb shell input tap $xy; sleep 1; }
 
+# Num emulador lento, o ecrã inicial do Android pode mostrar "não responde" por cima da app.
+# Os avisos ficam escondidos; no fim procuram-se no registo as falhas e bloqueios da Contado.
+adb shell settings put global hide_error_dialogs 1
 adb install -r "$APK"
 adb shell am start -W -n $PKG/.MainActivity
 wait_for "Record your first expense"; shot 1-inicio
@@ -62,5 +65,5 @@ wait_for "12.50"; echo "OK: o widget mostra o total do mês"
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 tap "Speak"; sleep 2; shot 7-voz-pelo-widget
 wait_for "Add by voice"; echo "OK: o widget abre a voz"
-adb logcat -d | grep -E "FATAL EXCEPTION" -A8 && exit 1
+adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"
