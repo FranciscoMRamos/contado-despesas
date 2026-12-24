@@ -1,4 +1,5 @@
 import { ChevronRight, Mic, Plus } from 'lucide-react';
+import { monthLimitStatus } from '../domain/limits';
 import { bucketsOf, periodOf } from '../domain/periods';
 import { inRange, sum, totalsByCategory } from '../domain/stats';
 import type { Expense } from '../domain/types';
@@ -6,10 +7,11 @@ import { loadDemo } from '../data/demo';
 import { go, href } from '../router';
 import { useApp } from '../state';
 import { CategoryBadge, ExpenseRow } from '../ui/components';
+import { LimitRow } from './LimitRow';
 import { CategoryBreakdown } from './CategoryBreakdown';
 
 export function Dashboard({ onOpen }: { onOpen: (e: Expense) => void }) {
-  const { expenses, categoryOf, today, i18n } = useApp();
+  const { expenses, categories, categoryOf, today, i18n } = useApp();
   const { t } = i18n;
   const month = periodOf('month', today);
   const week = periodOf('week', today);
@@ -17,6 +19,9 @@ export function Dashboard({ onOpen }: { onOpen: (e: Expense) => void }) {
   const monthTotal = sum(monthly);
   const byCategory = totalsByCategory(monthly);
   const top = byCategory[0];
+  const limits = categories
+    .flatMap((c) => (c.limit ? [{ category: c, status: monthLimitStatus(monthly, c.id, c.limit, today) }] : []))
+    .sort((a, b) => b.status.spent / b.status.limit - a.status.spent / a.status.limit);
   const days = bucketsOf(month).map((b) => ({ day: b.start, total: sum(inRange(monthly, b.start, b.end)) }));
   const highest = Math.max(1, ...days.map((d) => d.total));
 
@@ -62,6 +67,19 @@ export function Dashboard({ onOpen }: { onOpen: (e: Expense) => void }) {
               <small>{top ? `${i18n.money(top.total)} · ${i18n.percent(top.share)}` : t('dash.monthEmpty')}</small>
             </div>
           </section>
+          {limits.length > 0 && (
+            <section className="card">
+              <header className="card-head">
+                <h2>{t('limit.title')}</h2>
+                <a className="link" href={href('limits')}>{t('auto.manage')}<ChevronRight size={16} /></a>
+              </header>
+              <ul className="limit-list">
+                {limits.map(({ category, status }) => (
+                  <li key={category.id}><a href={href('stats', { categoria: category.id })}><LimitRow category={category} status={status} /></a></li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="columns">
             <section className="card">
               <h2>{t('dash.byCategory')}</h2>

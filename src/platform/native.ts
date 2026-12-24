@@ -20,5 +20,15 @@ export interface WidgetPlugin {
 }
 export const Widget = registerPlugin<WidgetPlugin>('Widget');
 
+/** Notificações do Android (android/…/NotifyPlugin.java). */
+export interface NotifyPlugin {
+  /** Pede autorização, se o Android ainda não a tiver pedido. */
+  prepare(): Promise<void>;
+  /** Uma notificação com o mesmo `tag` substitui a anterior. */
+  show(data: { tag: string; title: string; body: string; channel: string; url: string }): Promise<void>;
+  dismiss(data: { tag: string }): Promise<void>;
+}
+export const Notify = registerPlugin<NotifyPlugin>('Notify');
+
 /** Cor por trás das barras do sistema (android/…/ThemePlugin.java). */
 export const Theme = registerPlugin<{ setBackground(options: { color: string }): Promise<void> }>('Theme');

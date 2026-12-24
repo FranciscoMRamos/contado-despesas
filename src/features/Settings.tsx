@@ -1,4 +1,4 @@
-import { ChevronRight, Download, FileSpreadsheet, FlaskConical, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
+import { ChevronRight, Download, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createBackup, mergeBackup, parseBackup } from '../data/backup';
 import { toCsv } from '../data/csv';
@@ -47,6 +47,7 @@ export function Settings() {
       <h1>{t('nav.settings')}</h1>
 
       <a className="card row-link" href={href('recurring')}><Repeat size={20} /><span>{t('auto.title')}</span><ChevronRight size={18} /></a>
+      <a className="card row-link" href={href('limits')}><Gauge size={20} /><span>{t('limit.title')}</span><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('categories')}><Shapes size={20} /><span>{t('nav.categories')}</span><ChevronRight size={18} /></a>
 
       <section className="card settings">

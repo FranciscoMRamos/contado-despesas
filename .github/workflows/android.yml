@@ -77,6 +77,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash -o pipefail -c './scripts/android-smoke.sh teste.apk 2>&1 | tee smoke-registo.txt'
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: capturas, path: smoke, if-no-files-found: ignore }
       - name: Guardar o APK e as capturas no ramo ci-resultados
         # Um só commit, substituído a cada execução, para não encher o histórico.
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}

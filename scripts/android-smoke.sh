@@ -65,5 +65,15 @@ wait_for "12.50"; echo "OK: o widget mostra o total do mês"
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 tap "Speak"; sleep 2; shot 7-voz-pelo-widget
 wait_for "Add by voice"; echo "OK: o widget abre a voz"
+# Limites: definir 10 € quando já se gastaram 12,50 € tem de avisar na app e nas notificações.
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+adb shell am start -W -a android.intent.action.VIEW -d contado://inicio -n $PKG/.MainActivity
+tap "Settings"; tap "Monthly limits"; tap "Restaurants"
+wait_for "Monthly limit"; adb shell input text "10"; sleep 1; shot 8-limite
+adb shell input keyevent KEYCODE_ENTER
+wait_for "Restaurants: over the limit"; shot 9-aviso-na-app
+adb shell cmd statusbar expand-notifications; sleep 2; shot 10-notificacao
+tap "Restaurants: over the limit"
+wait_for "€2.50 over the limit"; shot 11-estatisticas; echo "OK: a notificação abre as estatísticas da categoria"
 adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

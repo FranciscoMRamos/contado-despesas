@@ -61,6 +61,7 @@ function CategoryEditor({ category, count, onClose }: { category: NamedCategory 
     const row: Category = {
       id: category?.id ?? newId(), key: category?.key ?? null, name: keepsKey ? null : label, color, icon,
       order: category?.order ?? Math.max(0, ...categories.map((c) => c.order)) + 1, updatedAt: 0,
+      ...(category?.limit && { limit: category.limit }),
     };
     try {
       await saveCategory(row);

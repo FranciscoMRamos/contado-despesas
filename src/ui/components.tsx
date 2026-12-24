@@ -1,8 +1,10 @@
-import { CalendarDays, Repeat, X } from 'lucide-react';
+import { CalendarDays, Repeat, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { FIRST_DAY } from '../domain/dates';
 import type { ColorId, DayKey, Expense } from '../domain/types';
 import type { NamedCategory } from '../domain/voice/suggest';
+import { limitTitle } from '../platform/notify';
+import { href } from '../router';
 import { useApp } from '../state';
 import { iconFor } from './icons';
 
@@ -123,6 +125,31 @@ export function ExpenseRow({ expense, onOpen, showDate }: { expense: Expense; on
   );
 }
 
+/** Aviso de limite, no topo do ecrã para nunca tapar os botões de um formulário. */
+function LimitAlert() {
+  const { limitAlerts, clearLimitAlerts, categoryOf, i18n } = useApp();
+  const { t } = i18n;
+  const first = limitAlerts[0];
+  useEffect(() => {
+    if (!limitAlerts.length) return;
+    const timer = setTimeout(clearLimitAlerts, 12_000);
+    return () => clearTimeout(timer);
+  }, [limitAlerts, clearLimitAlerts]);
+  if (!first) return null;
+  const many = limitAlerts.length > 1;
+  return (
+    <div className={`limit-alert level-${Math.max(...limitAlerts.map((a) => a.level))}`}>
+      <TriangleAlert size={20} aria-hidden />
+      <span>
+        <strong>{many ? t('limit.alertMany', { n: i18n.number(limitAlerts.length) }) : limitTitle(first, categoryOf(first.categoryId).label, i18n)}</strong>
+        {!many && <small>{t('limit.alertBody', { spent: i18n.money(first.spent), limit: i18n.money(first.limit) })}</small>}
+      </span>
+      <a className="link" href={many ? href('limits') : href('stats', { categoria: first.categoryId })} onClick={clearLimitAlerts}>{t('limit.see')}</a>
+      <button type="button" className="icon-button" onClick={clearLimitAlerts} aria-label={t('common.close')}><X size={18} /></button>
+    </div>
+  );
+}
+
 export function ToastHost() {
   const { toast, showToast, i18n } = useApp();
   useEffect(() => {
@@ -131,15 +158,18 @@ export function ToastHost() {
     return () => clearTimeout(timer);
   }, [toast, showToast]);
   return (
-    <div className="toast-area" role="status">
-      {toast && (
-        <div className="toast">
-          <span>{toast.text}</span>
-          {toast.undo && (
-            <button type="button" onClick={() => { void toast.undo!(); showToast(null); }}>{i18n.t('common.undo')}</button>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <div className="limit-area" role="status"><LimitAlert /></div>
+      <div className="toast-area" role="status">
+        {toast && (
+          <div className="toast">
+            <span>{toast.text}</span>
+            {toast.undo && (
+              <button type="button" onClick={() => { void toast.undo!(); showToast(null); }}>{i18n.t('common.undo')}</button>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

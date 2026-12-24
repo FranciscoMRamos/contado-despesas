@@ -1,5 +1,7 @@
+import { monthLimitStatus, type LimitLevel, type LimitStatus } from '../domain/limits';
+import { periodOf } from '../domain/periods';
 import { nextOccurrence, occurrencesBetween } from '../domain/recurring';
-import type { Category, DayKey, Expense, Recurring, Repeat } from '../domain/types';
+import type { Category, Cents, DayKey, Expense, Recurring, Repeat } from '../domain/types';
 import { fold } from '../domain/text';
 import { db, DEFAULT_SETTINGS, type Settings } from './db';
 
@@ -92,6 +94,41 @@ export const findTwin = (list: readonly Expense[], e: { id: string; amount: numb
   list.find((x) => x.id !== e.id && x.date === e.date && x.amount === e.amount && fold(x.description) === fold(e.description));
 
 export const saveCategory = (c: Category) => db.categories.put({ ...c, updatedAt: Date.now() });
+
+/** Define o limite mensal de uma categoria; `null` retira-o. */
+export const setCategoryLimit = (id: string, limit: Cents | null) =>
+  db.categories.update(id, { limit: limit ?? undefined, updatedAt: Date.now() });
+
+export interface LimitChange extends LimitStatus {
+  categoryId: string;
+  /** Verdadeiro se subiu de nível e merece um aviso; falso se o aviso anterior deixou de fazer sentido. */
+  raised: boolean;
+}
+
+/**
+ * Compara cada limite com o que já se gastou este mês e devolve só o que mudou desde
+ * a última vez, para cada aviso aparecer uma única vez por mês e por nível.
+ */
+export const checkLimits = (today: DayKey): Promise<LimitChange[]> =>
+  db.transaction('rw', db.expenses, db.categories, db.meta, async () => {
+    const month = periodOf('month', today);
+    const saved = (await db.meta.get('limitLevels'))?.value as { month: DayKey; levels: Record<string, LimitLevel> } | undefined;
+    const before = saved?.levels ?? {};
+    const expenses = await db.expenses.where('date').between(month.start, month.end, true, true).toArray();
+    const levels: Record<string, LimitLevel> = {};
+    const changes: LimitChange[] = [];
+    for (const { id, limit } of await db.categories.toArray()) {
+      // Sem limite conta como nível 0, para um aviso antigo desaparecer.
+      const status = limit ? monthLimitStatus(expenses, id, limit, today) : { spent: 0, limit: 0, left: 0, level: 0 as const };
+      const known = before[id] ?? 0;
+      const base = saved?.month === month.start ? known : 0;
+      if (status.level) levels[id] = status.level;
+      if (status.level > base) changes.push({ ...status, categoryId: id, raised: true });
+      else if (status.level < known) changes.push({ ...status, categoryId: id, raised: false });
+    }
+    if (changes.length || saved?.month !== month.start) await db.meta.put({ key: 'limitLevels', value: { month: month.start, levels } });
+    return changes;
+  });
 
 /** Elimina a categoria e passa as suas despesas para outra, para nenhuma ficar órfã. */
 export const deleteCategory = (id: string, moveTo: string) =>

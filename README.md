@@ -1,6 +1,6 @@
 # Contado
 
-App de gestão de despesas pessoais: regista a escrever ou por voz (com o dia, se o disseres), repete sozinha as despesas fixas e mostra estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
+App de gestão de despesas pessoais: regista a escrever ou por voz (com o dia, se o disseres), repete sozinha as despesas fixas, avisa quando uma categoria se aproxima do limite mensal e mostra estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
 
 ## Começar
 
@@ -21,7 +21,7 @@ npm run build    # versão web final em dist/
 | --- | --- |
 | `src/domain` | Regras puras, sem interface: dinheiro, datas, períodos, estatísticas, interpretação da voz |
 | `src/data` | Base de dados local (IndexedDB), cópias de segurança, CSV, demonstração |
-| `src/platform` | O que muda entre web e Android: voz, widget, ficheiros |
+| `src/platform` | O que muda entre web e Android: voz, widget, notificações, ficheiros |
 | `src/i18n` | Os 9 idiomas e os formatos de moeda e data |
 | `src/features` | Um ficheiro por ecrã |
 | `src/charts`, `src/ui` | Gráficos em SVG e componentes comuns |
@@ -34,6 +34,8 @@ Regras que mantêm os cálculos certos:
 - Nada é apagado automaticamente. Eliminar uma categoria muda as suas despesas para outra.
 - A app trabalha com datas desde 1 de janeiro de 2024 (`FIRST_DAY` em `src/domain/dates.ts`). Registos mais antigos não são apagados.
 - As despesas automáticas (renda, assinaturas) são criadas quando a app abre, com a data certa mesmo que tenham passado vários dias. O `id` junta a regra e a data, por isso nunca se repetem. Editar a regra só muda as próximas.
+- O limite mensal é um campo da categoria e conta o mês civil inteiro. Os meses passados comparam-se com o limite atual, porque não se guarda o histórico de limites.
+- `checkLimits` avisa uma vez por mês e por nível (80%, no limite, ultrapassado). O nível já avisado fica em `meta`, só neste dispositivo.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
 

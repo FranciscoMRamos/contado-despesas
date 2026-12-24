@@ -6,6 +6,7 @@ import { nextPeriod, PERIOD_KINDS, periodOf, previousPeriod, type Period, type P
 import { computeStats, filterByCategories, type Comparison } from '../domain/stats';
 import { useApp } from '../state';
 import { CategoryBadge, CategoryFilter } from '../ui/components';
+import { StatsLimits } from './StatsLimits';
 import { CategoryBreakdown } from './CategoryBreakdown';
 
 function Delta({ comparison, kind }: { comparison: Comparison; kind: PeriodKind }) {
@@ -25,13 +26,14 @@ function Delta({ comparison, kind }: { comparison: Comparison; kind: PeriodKind 
   );
 }
 
-export function Stats() {
+/** `category` abre o ecrã já filtrado por essa categoria. */
+export function Stats({ category }: { category: string | null }) {
   const { expenses, categoryOf, categories, today, i18n } = useApp();
   const { t } = i18n;
   const [kind, setKind] = useState<PeriodKind>('month');
   // null = o período que contém hoje; assim, em janeiro a vista passa sozinha ao novo ano.
   const [anchor, setAnchor] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(category ? [category] : []));
   const [compareYear, setCompareYear] = useState(false);
   const [table, setTable] = useState(false);
 
@@ -62,6 +64,12 @@ export function Stats() {
       : b.unit === 'week' ? i18n.dayMonth(b.start) : i18n.monthShort(b.start),
   }));
 
+  // Com uma só categoria, o limite mensal aparece nos gráficos em que cada valor é um mês.
+  const single = active.size === 1 ? categories.find((c) => active.has(c.id)) : undefined;
+  const barLimit = stats.buckets[0]?.unit === 'month' ? single?.limit : undefined;
+  const paceLimit = kind === 'month' ? single?.limit : undefined;
+  const limitKey = single?.limit ? <span><i className="key key-limit" />{t('limit.line')}: {i18n.money(single.limit)}</span> : null;
+
   const lines: LineSeries[] = [{
     name: compare ? t('stats.thisPeriod') : i18n.period(period), values: stats.cumulative, kind: 'main',
   }];
@@ -85,6 +93,8 @@ export function Stats() {
         </div>
         <CategoryFilter selected={active} onChange={setSelected} />
       </div>
+
+      {active.size > 0 && <StatsLimits categories={categories.filter((c) => active.has(c.id))} period={period} />}
 
       <section className="tiles tiles-stats">
         <div className="tile tile-main">
@@ -117,6 +127,7 @@ export function Stats() {
               <h2>{t('stats.evolution')}</h2>
               <button type="button" className="link" aria-pressed={table} onClick={() => setTable(!table)}>{table ? t('stats.chart') : t('stats.table')}</button>
             </header>
+            {barLimit && !table && <div className="legend">{limitKey}</div>}
             {table ? (
               <div className="table-scroll">
                 <table>
@@ -128,7 +139,7 @@ export function Stats() {
                   </tbody>
                 </table>
               </div>
-            ) : <BarChart data={bars} format={i18n.money} formatAxis={i18n.moneyAxis} label={t('stats.evolution')} />}
+            ) : <BarChart data={bars} format={i18n.money} formatAxis={i18n.moneyAxis} label={t('stats.evolution')} limit={barLimit} />}
           </section>
           {stats.byCategory.length > 0 && (
             <section className="card span-2">
@@ -140,9 +151,10 @@ export function Stats() {
             <h2>{t('stats.compare')}</h2>
             <div className="legend">
               {lines.map((l) => <span key={l.name}><i className={`key key-${l.kind}`} />{l.name}</span>)}
+              {paceLimit && limitKey}
             </div>
             <LineChart
-              series={lines} format={i18n.money} formatAxis={i18n.moneyAxis} label={t('stats.compare')}
+              series={lines} format={i18n.money} formatAxis={i18n.moneyAxis} label={t('stats.compare')} limit={paceLimit}
               titleAt={(i) => (addDays(period.start, i) <= period.end ? i18n.date(addDays(period.start, i)) : t('stats.day', { n: i + 1 }))}
               labelAt={(i) => (kind === 'week' ? i18n.weekdayShort(addDays(period.start, i)) : i18n.dayMonth(addDays(period.start, i)))}
             />

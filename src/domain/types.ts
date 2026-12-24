@@ -46,6 +46,8 @@ export interface Category {
   color: ColorId;
   icon: string;
   order: number;
+  /** Quanto o utilizador quer gastar, no máximo, por mês civil. Sem valor = sem limite. */
+  limit?: Cents;
   updatedAt: number;
 }
 

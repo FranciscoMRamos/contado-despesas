@@ -35,7 +35,8 @@ const isRecurring = (r: Recurring): boolean =>
 
 const isCategory = (c: Category): boolean =>
   !!c && str(c.id, 100) && c.id !== '' && (c.key === null || DEFAULT_CATEGORY_KEYS.includes(c.key)) &&
-  (c.name === null ? c.key !== null : str(c.name, 100)) && COLOR_IDS.includes(c.color) && str(c.icon, 50) && num(c.order) && num(c.updatedAt);
+  (c.name === null ? c.key !== null : str(c.name, 100)) && COLOR_IDS.includes(c.color) && str(c.icon, 50) && num(c.order) && num(c.updatedAt) &&
+  (c.limit === undefined || (Number.isSafeInteger(c.limit) && c.limit > 0 && c.limit <= MAX_AMOUNT));
 
 export function parseBackup(text: string): Backup {
   const raw = JSON.parse(text) as Backup;
