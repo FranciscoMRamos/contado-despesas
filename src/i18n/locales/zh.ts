@@ -30,6 +30,7 @@ export const zh: Dictionary = {
   'voice.again': '重新说', 'voice.type': '或输入一句话', 'voice.interpret': '识别',
   'voice.errPermission': '无法使用麦克风。请在手机或浏览器设置中允许。',
   'voice.errUnsupported': '此处无法使用语音识别。请在下方输入。',
+  'voice.errDictation': '在 iPhone 上，请点按下方输入框，用键盘上的麦克风说出内容。',
   'voice.errSilence': '没有听到声音，请重试。', 'voice.errNetwork': '此设备的语音识别需要联网。',
   'voice.errOther': '语音识别失败，请重试。', 'voice.noAmount': '没有听清金额，请在下方输入。',
 

@@ -11,7 +11,7 @@ import { useApp } from '../state';
 import { ExpenseForm } from './ExpenseForm';
 
 const ERRORS: Record<SpeechError, Key> = {
-  permission: 'voice.errPermission', unsupported: 'voice.errUnsupported', silence: 'voice.errSilence',
+  permission: 'voice.errPermission', unsupported: 'voice.errUnsupported', dictation: 'voice.errDictation', silence: 'voice.errSilence',
   network: 'voice.errNetwork', other: 'voice.errOther',
 };
 
