@@ -1,4 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { BASE } from '../domain/currencies';
+import type { RateDay } from '../domain/rates';
 import { DEFAULT_CATEGORY_KEYS, type Category, type ColorId, type DefaultCategoryKey, type Expense, type Recurring } from '../domain/types';
 
 export interface Settings {
@@ -7,8 +9,10 @@ export interface Settings {
   theme: 'auto' | 'light' | 'dark';
   /** Guarda logo as despesas ditadas quando o valor e o nome foram reconhecidos. */
   voiceAutoSave: boolean;
+  /** Moeda principal: a dos totais, das estatísticas e dos limites. */
+  currency: string;
 }
-export const DEFAULT_SETTINGS: Settings = { language: 'auto', theme: 'auto', voiceAutoSave: false };
+export const DEFAULT_SETTINGS: Settings = { language: 'auto', theme: 'auto', voiceAutoSave: false, currency: BASE };
 
 interface MetaRow { key: string; value: unknown }
 
@@ -16,6 +20,8 @@ class ContadoDB extends Dexie {
   expenses!: EntityTable<Expense, 'id'>;
   categories!: EntityTable<Category, 'id'>;
   recurring!: EntityTable<Recurring, 'id'>;
+  /** Taxas de câmbio dos dias que têm despesas noutra moeda. */
+  rates!: EntityTable<RateDay, 'day'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor() {
@@ -28,6 +34,10 @@ class ContadoDB extends Dexie {
     });
     // 1.1: despesas automáticas.
     this.version(2).stores({ recurring: 'id, categoryId' });
+    // 1.3: moedas. Até aqui, todos os valores eram em euros.
+    this.version(3).stores({ rates: 'day' }).upgrade(async (tx) => {
+      for (const name of ['expenses', 'recurring']) await tx.table(name).toCollection().modify({ currency: BASE });
+    });
   }
 }
 export const db = new ContadoDB();

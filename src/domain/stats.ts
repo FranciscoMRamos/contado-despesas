@@ -1,14 +1,14 @@
 import { addDays, daysBetween } from './dates';
 import { bucketsOf, contains, lengthInDays, previousPeriod, type Bucket, type Period } from './periods';
-import type { Cents, DayKey, Expense } from './types';
+import type { Cents, DayKey, Expense, ValuedExpense } from './types';
 
-export const sum = (list: readonly Expense[]): Cents => list.reduce((acc, e) => acc + e.amount, 0);
+export const sum = (list: readonly ValuedExpense[]): Cents => list.reduce((acc, e) => acc + e.value, 0);
 
-export const inRange = (list: readonly Expense[], start: DayKey, end: DayKey): Expense[] =>
+export const inRange = <T extends Expense>(list: readonly T[], start: DayKey, end: DayKey): T[] =>
   list.filter((e) => e.date >= start && e.date <= end);
 
 /** Conjunto vazio significa "todas as categorias". */
-export const filterByCategories = (list: readonly Expense[], ids: ReadonlySet<string>): readonly Expense[] =>
+export const filterByCategories = <T extends Expense>(list: readonly T[], ids: ReadonlySet<string>): readonly T[] =>
   ids.size === 0 ? list : list.filter((e) => ids.has(e.categoryId));
 
 export interface CategoryTotal {
@@ -19,11 +19,11 @@ export interface CategoryTotal {
   share: number;
 }
 
-export function totalsByCategory(list: readonly Expense[]): CategoryTotal[] {
+export function totalsByCategory(list: readonly ValuedExpense[]): CategoryTotal[] {
   const map = new Map<string, { total: Cents; count: number }>();
   for (const e of list) {
     const row = map.get(e.categoryId) ?? { total: 0, count: 0 };
-    row.total += e.amount;
+    row.total += e.value;
     row.count += 1;
     map.set(e.categoryId, row);
   }
@@ -48,7 +48,7 @@ export interface Comparison {
 
 export interface PeriodStats {
   period: Period;
-  expenses: Expense[];
+  expenses: ValuedExpense[];
   total: Cents;
   count: number;
   averagePerDay: Cents;
@@ -62,17 +62,17 @@ export interface PeriodStats {
   previousCumulative: Cents[];
 }
 
-function cumulativeByDay(list: readonly Expense[], start: DayKey, days: number): Cents[] {
+function cumulativeByDay(list: readonly ValuedExpense[], start: DayKey, days: number): Cents[] {
   const perDay = new Array<Cents>(days).fill(0);
   for (const e of list) {
     const i = daysBetween(start, e.date);
-    if (i >= 0 && i < days) perDay[i]! += e.amount;
+    if (i >= 0 && i < days) perDay[i]! += e.value;
   }
   let acc = 0;
   return perDay.map((v) => (acc += v));
 }
 
-export function computeStats(all: readonly Expense[], period: Period, today: DayKey): PeriodStats {
+export function computeStats(all: readonly ValuedExpense[], period: Period, today: DayKey): PeriodStats {
   const expenses = inRange(all, period.start, period.end);
   const total = sum(expenses);
   const running = contains(period, today);

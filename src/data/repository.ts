@@ -1,9 +1,11 @@
 import { monthLimitStatus, type LimitLevel, type LimitStatus } from '../domain/limits';
 import { periodOf } from '../domain/periods';
+import { createConverter, roundNicely, type Converter, type RateDay } from '../domain/rates';
 import { nextOccurrence, occurrencesBetween } from '../domain/recurring';
-import type { Category, Cents, DayKey, Expense, Recurring, Repeat } from '../domain/types';
+import type { Category, Cents, DayKey, Expense, Recurring, Repeat, ValuedExpense } from '../domain/types';
 import { fold } from '../domain/text';
 import { db, DEFAULT_SETTINGS, type Settings } from './db';
+import { INITIAL_RATES } from './initialRates';
 
 /*
  * Única porta de escrita da app. Para sincronizar entre dispositivos no futuro,
@@ -16,7 +18,7 @@ export const newId = (): string => {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 };
 
-export type ExpenseInput = Pick<Expense, 'id' | 'amount' | 'description' | 'categoryId' | 'date' | 'notes'>;
+export type ExpenseInput = Pick<Expense, 'id' | 'amount' | 'currency' | 'description' | 'categoryId' | 'date' | 'notes'>;
 
 /**
  * Cria ou atualiza pelo `id`, por isso gravar duas vezes nunca duplica a despesa.
@@ -40,7 +42,7 @@ export const saveExpense = (input: ExpenseInput, repeat?: { every: Repeat; today
       // Só as datas futuras são automáticas: as passadas podem já ter sido registadas à mão.
       const doneUntil = date > repeat.today ? date : repeat.today;
       await db.recurring.put({
-        id: row.recurringId, amount: content.amount, description: content.description, categoryId: content.categoryId,
+        id: row.recurringId, amount: content.amount, currency: content.currency, description: content.description, categoryId: content.categoryId,
         notes: content.notes, every: repeat.every, start: date, doneUntil, createdAt: now, updatedAt: now,
       });
     }
@@ -74,7 +76,7 @@ export const createDueExpenses = (today: DayKey): Promise<number> =>
       for (const date of occurrencesBetween(rule, rule.doneUntil, today)) {
         const now = Date.now();
         const row: Expense = {
-          id: `${rule.id}:${date}`, amount: rule.amount, description: rule.description, categoryId: rule.categoryId,
+          id: `${rule.id}:${date}`, amount: rule.amount, currency: rule.currency, description: rule.description, categoryId: rule.categoryId,
           notes: rule.notes, date, createdAt: now, updatedAt: now, recurringId: rule.id,
         };
         const sameDay = await db.expenses.where('date').equals(date).toArray();
@@ -87,17 +89,26 @@ export const createDueExpenses = (today: DayKey): Promise<number> =>
     return created;
   });
 
-export const restoreExpense = (e: Expense) => db.expenses.put(e);
+/** Repõe uma despesa sem os campos calculados, que nunca se guardam. */
+export const restoreExpense = (e: Expense) => {
+  const row: Partial<ValuedExpense> = { ...e };
+  delete row.value;
+  delete row.rate;
+  return db.expenses.put(row as Expense);
+};
 
 /** Outra despesa com a mesma data, valor e nome: provável repetição. */
-export const findTwin = (list: readonly Expense[], e: { id: string; amount: number; description: string; date: DayKey }) =>
-  list.find((x) => x.id !== e.id && x.date === e.date && x.amount === e.amount && fold(x.description) === fold(e.description));
+export const findTwin = (list: readonly Expense[], e: { id: string; amount: number; currency: string; description: string; date: DayKey }) =>
+  list.find((x) => x.id !== e.id && x.date === e.date && x.amount === e.amount && x.currency === e.currency && fold(x.description) === fold(e.description));
 
 export const saveCategory = (c: Category) => db.categories.put({ ...c, updatedAt: Date.now() });
 
-/** Define o limite mensal de uma categoria; `null` retira-o. */
+/** Define o limite mensal de uma categoria, na moeda principal; `null` retira-o. */
 export const setCategoryLimit = (id: string, limit: Cents | null) =>
-  db.categories.update(id, { limit: limit ?? undefined, updatedAt: Date.now() });
+  db.transaction('rw', db.categories, db.meta, async () => {
+    const { currency } = await loadSettings();
+    await db.categories.update(id, { limit: limit ?? undefined, limitCurrency: limit ? currency : undefined, updatedAt: Date.now() });
+  });
 
 export interface LimitChange extends LimitStatus {
   categoryId: string;
@@ -110,14 +121,17 @@ export interface LimitChange extends LimitStatus {
  * a última vez, para cada aviso aparecer uma única vez por mês e por nível.
  */
 export const checkLimits = (today: DayKey): Promise<LimitChange[]> =>
-  db.transaction('rw', db.expenses, db.categories, db.meta, async () => {
+  db.transaction('rw', db.expenses, db.categories, db.rates, db.meta, async () => {
+    const converter = await loadConverter();
     const month = periodOf('month', today);
     const saved = (await db.meta.get('limitLevels'))?.value as { month: DayKey; levels: Record<string, LimitLevel> } | undefined;
     const before = saved?.levels ?? {};
-    const expenses = await db.expenses.where('date').between(month.start, month.end, true, true).toArray();
+    const expenses = (await db.expenses.where('date').between(month.start, month.end, true, true).toArray()).map(converter.value);
     const levels: Record<string, LimitLevel> = {};
     const changes: LimitChange[] = [];
-    for (const { id, limit } of await db.categories.toArray()) {
+    for (const category of await db.categories.toArray()) {
+      const { id } = category;
+      const limit = converter.limit(category);
       // Sem limite conta como nível 0, para um aviso antigo desaparecer.
       const status = limit ? monthLimitStatus(expenses, id, limit, today) : { spent: 0, limit: 0, left: 0, level: 0 as const };
       const known = before[id] ?? 0;
@@ -147,6 +161,41 @@ export const loadSettings = async (): Promise<Settings> => ({
 export const updateSettings = (patch: Partial<Settings>) =>
   db.transaction('rw', db.meta, async () => {
     await db.meta.put({ key: 'settings', value: { ...(await loadSettings()), ...patch } });
+  });
+
+export const loadLatestRates = async (): Promise<RateDay | undefined> =>
+  (await db.meta.get('latestRates'))?.value as RateDay | undefined;
+export const saveLatestRates = (rates: RateDay) => db.meta.put({ key: 'latestRates', value: rates });
+
+/** Junta taxas às guardadas. Uma taxa já fixada para um dia nunca muda, para os totais antigos não oscilarem. */
+export const saveDayRates = (rows: readonly RateDay[]) =>
+  db.transaction('rw', db.rates, async () => {
+    const current = await db.rates.bulkGet(rows.map((r) => r.day));
+    await db.rates.bulkPut(rows.map((r, i) => ({ day: r.day, rates: { ...r.rates, ...current[i]?.rates } })));
+  });
+
+export const loadConverter = async (): Promise<Converter> => {
+  const [{ currency }, days, latest] = await Promise.all([loadSettings(), db.rates.toArray(), loadLatestRates()]);
+  return createConverter(currency, days, latest, INITIAL_RATES);
+};
+
+/**
+ * Muda a moeda principal. As despesas ficam como foram pagas e só os totais mudam;
+ * os limites passam para a nova moeda, arredondados.
+ */
+export const setMainCurrency = (currency: string) =>
+  db.transaction('rw', db.categories, db.rates, db.meta, async () => {
+    const converter = await loadConverter();
+    if (converter.main === currency) return;
+    const now = Date.now();
+    await db.categories.filter((c) => !!c.limit).modify((c) => {
+      const from = c.limitCurrency ?? DEFAULT_SETTINGS.currency;
+      if (from === currency) return;
+      c.limit = Math.max(1, roundNicely(converter.now(c.limit!, from, currency), currency));
+      c.limitCurrency = currency;
+      c.updatedAt = now;
+    });
+    await updateSettings({ currency });
   });
 
 export const deleteAllExpenses = () => db.expenses.clear();

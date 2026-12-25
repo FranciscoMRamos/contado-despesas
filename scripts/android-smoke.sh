@@ -24,6 +24,8 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
 wait_for() {
   for _ in $(seq 25); do
     xy=$(find_xy "$1"); [ -n "$xy" ] && return 0
+    # O aviso de que o ecrã inicial do Android não responde ainda pode aparecer por cima; não é da Contado.
+    if [ -n "$(find_xy "Pixel Launcher isn")" ]; then xy=$(find_xy "Wait"); [ -n "$xy" ] && adb shell input tap $xy; fi
     sleep 1
   done
   echo "FALHOU: não apareceu \"$1\""; shot "falha"; adb logcat -d | grep -E "$PKG|Capacitor|FATAL" | tail -40; exit 1
@@ -75,5 +77,16 @@ wait_for "Restaurants: over the limit"; shot 9-aviso-na-app
 adb shell cmd statusbar expand-notifications; sleep 2; shot 10-notificacao
 tap "Restaurants: over the limit"
 wait_for "€2.50 over the limit"; shot 11-estatisticas; echo "OK: a notificação abre as estatísticas da categoria"
-adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
+# Moedas: registar uma despesa em dólares e ver o valor original ao lado do convertido.
+adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
+wait_for "New expense"; sleep 1
+adb shell input text "10"; sleep 1
+tap "Currency: Euro"; wait_for "Angolan Kwanza"; shot 12-moedas
+tap "US Dollar"; sleep 1
+tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
+adb shell input keyevent KEYCODE_ENTER
+wait_for "Spent in"; tap "History"
+wait_for "US\$10.00"; shot 14-convertida; echo "OK: despesa noutra moeda"
+# Só contam as falhas da Contado: o uiautomator, que lê o ecrã, também pode cair e regista-as da mesma forma.
+adb logcat -d | grep -E "AndroidRuntime: Process: $PKG|Fatal signal .*$PKG|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

@@ -1,6 +1,8 @@
+import { BASE } from '../domain/currencies';
 import { addDays, FIRST_DAY, parts, todayKey } from '../domain/dates';
 import type { DefaultCategoryKey, Expense } from '../domain/types';
 import { db } from './db';
+import { loadConverter } from './repository';
 
 /** [categoria, nome, valor em euros, de quantos em quantos dias] */
 const PATTERNS: [DefaultCategoryKey, string, number, number][] = [
@@ -16,6 +18,8 @@ const PATTERNS: [DefaultCategoryKey, string, number, number][] = [
 export async function loadDemo(): Promise<void> {
   const today = todayKey();
   const now = Date.now();
+  const converter = await loadConverter();
+  const currency = converter.main;
   const available = await db.categories.toArray();
   const fallback = available[0]!.id;
   const rows: Expense[] = [];
@@ -26,7 +30,7 @@ export async function loadDemo(): Promise<void> {
       const wobble = every === 30 && key !== 'bills' ? 1 : 0.8 + ((i * 37 + p * 11 + parts(date).month * 5) % 41) / 100;
       if (date < FIRST_DAY) continue;
       rows.push({
-        id: `demo-${p}-${i}`, amount: Math.round(euros * wobble * 100), description, categoryId, date,
+        id: `demo-${p}-${i}`, amount: Math.max(1, converter.now(Math.round(euros * wobble * 100), BASE, currency)), currency, description, categoryId, date,
         notes: '', createdAt: now - day * 1000, updatedAt: now, demo: true,
       });
     }

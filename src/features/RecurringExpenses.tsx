@@ -35,7 +35,7 @@ export function RecurringExpenses() {
                   <small>{t(`auto.${rule.every}`)}</small>
                   <small>{t('auto.next', { date: i18n.date(next) })}</small>
                 </span>
-                <span className="expense-amount">{i18n.money(rule.amount)}</span>
+                <span className="expense-amount">{i18n.money(rule.amount, rule.currency)}</span>
                 <ChevronRight size={18} className="muted" aria-hidden />
               </button>
             </li>

@@ -5,7 +5,7 @@ import { db, ensureSeeded } from '../src/data/db';
 import { loadDemo, removeDemo } from '../src/data/demo';
 import { deleteCategory, findTwin, loadSettings, saveCategory, saveExpense, updateSettings } from '../src/data/repository';
 
-const input = (id: string, over = {}) => ({ id, amount: 5000, description: ' Gasóleo ', categoryId: 'cat-transport', date: '2026-12-23', notes: '', ...over });
+const input = (id: string, over = {}) => ({ id, amount: 5000, currency: 'EUR', description: ' Gasóleo ', categoryId: 'cat-transport', date: '2026-12-23', notes: '', ...over });
 
 beforeEach(async () => {
   await db.delete();

@@ -30,18 +30,18 @@ export function Voice({ autoStart }: { autoStart: boolean }) {
   latest.current = app;
 
   const interpret = useCallback(async (text: string) => {
-    const { categories, expenses, today, i18n: now } = latest.current;
-    const value = parseVoice(text, { lang: now.lang, today, categories, history: expenses });
+    const { categories, expenses, today, settings: { currency: main }, i18n: now } = latest.current;
+    const value = parseVoice(text, { lang: now.lang, today, currency: main, categories, history: expenses });
     setHeard(text);
-    const { amount, description } = value;
+    const { amount, currency, description } = value;
     // Uma despesa que se repete, ou com data fora do permitido, passa sempre pela confirmação.
     if (settings.voiceAutoSave && amount && description && !value.repeat && value.date >= FIRST_DAY) {
       const id = newId();
       const categoryId = value.categoryId ?? categories.find((c) => c.key === 'other')?.id;
-      if (categoryId && !findTwin(expenses, { id, amount, description, date: value.date })) {
+      if (categoryId && !findTwin(expenses, { id, amount, currency, description, date: value.date })) {
         try {
-          await saveExpense({ id, amount, description, categoryId, date: value.date, notes: '' });
-          showToast({ text: `${description} · ${now.money(amount)} · ${now.date(value.date)}`, undo: () => deleteExpense(id) });
+          await saveExpense({ id, amount, currency, description, categoryId, date: value.date, notes: '' });
+          showToast({ text: `${description} · ${now.money(amount, currency)} · ${now.date(value.date)}`, undo: () => deleteExpense(id) });
           go('dashboard');
           return;
         } catch (e) {
