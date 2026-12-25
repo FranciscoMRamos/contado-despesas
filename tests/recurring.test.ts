@@ -7,7 +7,7 @@ import { createDueExpenses, deleteCategory, deleteExpense, deleteRecurring, next
 import { addMonths } from '../src/domain/dates';
 import { occurrencesBetween } from '../src/domain/recurring';
 
-const rent = (over = {}) => ({ id: 'a', amount: 60_000, description: 'Renda', categoryId: 'cat-home', date: '2026-12-01', notes: '', ...over });
+const rent = (over = {}) => ({ id: 'a', amount: 60_000, currency: 'EUR', description: 'Renda', categoryId: 'cat-home', date: '2026-12-01', notes: '', ...over });
 const dates = async () => (await db.expenses.orderBy('date').toArray()).map((e) => e.date);
 
 beforeEach(async () => {

@@ -84,8 +84,8 @@ main { padding: 20px 16px calc(var(--nav-h) + 32px + var(--sab)); }
 .link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--primary); font-weight: 600; font-size: .92rem; }
 
 /* ---- Início ---- */
-.hero { background: var(--hero); color: #fff; border-radius: 26px; padding: 22px; display: grid; gap: 18px; }
-.hero-total { font-size: clamp(2.5rem, 12vw, 3.6rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.1; margin-top: 2px; }
+.hero { grid-template-columns: minmax(0, 1fr); background: var(--hero); color: #fff; border-radius: 26px; padding: 22px; display: grid; gap: 18px; }
+.hero-total { font-size: clamp(1.4rem, min(12vw, 130vw / var(--length)), 3.6rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.1; margin-top: 2px; }
 .hero-days { display: flex; align-items: flex-end; gap: 3px; height: 56px; }
 .hero-days i { flex: 1; min-width: 0; background: rgb(255 255 255 / .42); border-radius: 3px 3px 0 0; }
 .hero-days .is-today { background: #fff; }
@@ -243,7 +243,7 @@ select.input {
 .donut-center span { font-size: .78rem; color: var(--ink-2); line-height: 1.25; }
 .breakdown-list { width: 100%; }
 .breakdown-list li > * { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 12px; }
-.breakdown-name { flex: 1; min-width: 0; }
+.breakdown-name { hyphens: auto; flex: 1; min-width: 0; }
 .breakdown-share { color: var(--ink-2); font-size: .88rem; font-variant-numeric: tabular-nums; }
 .breakdown-value { font-weight: 620; font-variant-numeric: tabular-nums; min-width: 5.4rem; text-align: right; }
 .delta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
@@ -360,3 +360,22 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
   .mic-on { animation: none; box-shadow: 0 0 0 10px color-mix(in srgb, var(--voice) 40%, transparent); }
 }
 .modal-hint { margin: -4px 0 16px; font-size: .92rem; }
+
+/* ---- Moedas ---- */
+.currency-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; }
+.currency-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.currency-button svg { flex: none; color: var(--ink-2); }
+.currency-compact { align-self: center; min-height: 44px; padding: 0 10px 0 12px; border-radius: 14px; background: var(--raised); font-size: 1.35rem; font-weight: 640; letter-spacing: 0; gap: 4px; }
+.converted { text-align: center; margin-top: 6px; }
+.currency-picker { display: grid; gap: 8px; }
+.currency-picker h3 { margin: 10px 0 0; font-size: .88rem; font-weight: 600; color: var(--ink-2); }
+.currency-list button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 12px; text-align: start; }
+.currency-list button[aria-current] { background: var(--primary-soft); }
+.currency-list b { flex: 0 0 3.2em; font-weight: 640; overflow: hidden; white-space: nowrap; }
+.currency-list span { flex: 1; min-width: 0; }
+.expense-amount small { display: block; text-align: end; font-weight: 450; }
+.converter { display: grid; justify-items: center; gap: 4px; }
+.converter .currency-button { width: 100%; }
+.converter-result { display: grid; gap: 2px; text-align: center; }
+.converter-result strong { font-size: 1.8rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+@media (hover: hover) { .currency-list button:hover { background: var(--raised); } }

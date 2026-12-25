@@ -1,8 +1,8 @@
-import { DEFAULT_CATEGORY_KEYS, type Category, type Expense } from '../src/domain/types';
+import { DEFAULT_CATEGORY_KEYS, type Category, type ValuedExpense } from '../src/domain/types';
 
 let n = 0;
-export const expense = (date: string, amount: number, over: Partial<Expense> = {}): Expense => ({
-  id: `e${++n}`, amount, date, description: 'Teste', categoryId: 'cat-home', notes: '',
+export const expense = (date: string, amount: number, over: Partial<ValuedExpense> = {}): ValuedExpense => ({
+  id: `e${++n}`, amount, value: amount, currency: 'EUR', date, description: 'Teste', categoryId: 'cat-home', notes: '',
   createdAt: n, updatedAt: n, ...over,
 });
 

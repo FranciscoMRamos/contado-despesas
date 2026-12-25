@@ -1,6 +1,8 @@
 import { Repeat as RepeatIcon, Trash2, TriangleAlert } from 'lucide-react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { deleteExpense, deleteRecurring, findTwin, newId, nextDate, restoreExpense, saveExpense, saveRecurring, undoNewExpense } from '../data/repository';
+import { syncRates } from '../data/rates';
+import { digitsOf } from '../domain/currencies';
 import { addDays, FIRST_DAY, isValidDay } from '../domain/dates';
 import { centsToInput, parseMoney } from '../domain/money';
 import { nextOccurrence } from '../domain/recurring';
@@ -10,6 +12,7 @@ import { suggestCategory } from '../domain/voice/suggest';
 import { href } from '../router';
 import { useApp } from '../state';
 import { CategoryBadge, DateField } from '../ui/components';
+import { CurrencyPicker } from './CurrencyPicker';
 
 const REPEATS: Repeat[] = ['week', 'month', 'year'];
 
@@ -26,13 +29,15 @@ interface Props {
 }
 
 export function ExpenseForm({ expense, rule, draft, onDone, autoFocus, allowAnother }: Props) {
-  const { categories, expenses, recurring, i18n, today, showToast } = useApp();
+  const { categories, expenses, recurring, converter, settings, i18n, today, showToast } = useApp();
   const { t } = i18n;
   const source = expense ?? rule;
   const amount0 = source?.amount ?? draft?.amount;
   // O id nasce com o formulário: repetir o envio atualiza a mesma despesa.
   const [id, setId] = useState(() => source?.id ?? newId());
-  const [amount, setAmount] = useState(amount0 ? centsToInput(amount0, i18n.decimal) : '');
+  const [currency, setCurrency] = useState(source?.currency ?? draft?.currency ?? settings.currency);
+  const digits = digitsOf(currency);
+  const [amount, setAmount] = useState(amount0 ? centsToInput(amount0, i18n.decimal, digits) : '');
   const [description, setDescription] = useState(source?.description ?? draft?.description ?? '');
   const [picked, setPicked] = useState<string | null>(source?.categoryId ?? draft?.categoryId ?? null);
   const [date, setDate] = useState(expense?.date ?? (rule ? nextDate(rule) : draft?.date ?? today));
@@ -48,14 +53,22 @@ export function ExpenseForm({ expense, rule, draft, onDone, autoFocus, allowAnot
 
   // Enquanto o utilizador não escolher, a categoria acompanha a descrição.
   const categoryId = picked ?? suggestCategory(description, i18n.lang, categories, expenses);
-  const cents = parseMoney(amount);
+  const cents = parseMoney(amount, digits);
   const errors = {
     amount: !cents ? t('form.errAmount') : null,
     description: !description.trim() ? t('form.errDescription') : null,
     category: !categories.some((c) => c.id === categoryId) ? t('form.errCategory') : null,
     date: !isValidDay(date) ? t('form.errDate') : date < FIRST_DAY ? t('form.errOld', { date: i18n.date(FIRST_DAY) }) : null,
   };
-  const twin = cents && !source ? findTwin(expenses, { id, amount: cents, description, date }) : undefined;
+  const twin = cents && !source ? findTwin(expenses, { id, amount: cents, currency, description, date }) : undefined;
+
+  // Noutra moeda, mostra logo quanto dá na principal, com a taxa do dia escolhido.
+  const foreign = currency !== settings.currency;
+  const rateDay = isValidDay(date) && date >= FIRST_DAY ? date : today;
+  const converted = foreign && cents ? converter.at(cents, currency, settings.currency, rateDay) : null;
+  useEffect(() => {
+    if (foreign) void syncRates(today, [{ date: rateDay, currency }]);
+  }, [foreign, currency, rateDay, today]);
 
   const submit = async (another: boolean) => {
     setTried(true);
@@ -67,7 +80,7 @@ export function ExpenseForm({ expense, rule, draft, onDone, autoFocus, allowAnot
     if (busy.current) return;
     busy.current = true;
     try {
-      const content = { id, amount: cents!, description, categoryId: categoryId!, notes };
+      const content = { id, amount: cents!, currency, description, categoryId: categoryId!, notes };
       if (rule) {
         // Mudar a data ou a frequência recomeça a contagem nessa data; senão mantém-se o dia de origem.
         const moved = date !== nextDate(rule) || repeat !== rule.every;
@@ -115,17 +128,22 @@ export function ExpenseForm({ expense, rule, draft, onDone, autoFocus, allowAnot
 
   return (
     <form className="form" noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); void submit(false); }}>
-      <label className="amount-field">
-        <span className="field-label">{t('form.amount')}</span>
+      <div className="amount-field">
+        <label className="field-label" htmlFor={`${uid}-value`}>{t('form.amount')}</label>
         <span className="amount-box">
           <input
-            ref={amountRef} inputMode="decimal" autoComplete="off" placeholder={`0${i18n.decimal}00`} value={amount} autoFocus={autoFocus} maxLength={16}
+            id={`${uid}-value`} ref={amountRef} inputMode="decimal" autoComplete="off" placeholder={digits ? `0${i18n.decimal}${'0'.repeat(digits)}` : '0'} value={amount} autoFocus={autoFocus} maxLength={16}
             aria-invalid={tried && !!errors.amount} aria-describedby={`${uid}-amount`}
             onChange={(e) => { setAmount(e.target.value); setTwinSeen(false); }}
           />
-          <b aria-hidden>€</b>
+          <CurrencyPicker compact value={currency} label={t('cur.one')} onChange={(code) => { setCurrency(code); setTwinSeen(false); }} />
         </span>
-      </label>
+        {converted && (
+          <small className="converted" aria-live="polite">
+            {t(converted.exact ? 'cur.equals' : 'cur.about', { amount: i18n.money(converted.value), date: i18n.date(converted.day) })}
+          </small>
+        )}
+      </div>
       {error('amount')}
 
       <label className="field">

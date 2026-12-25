@@ -1,6 +1,6 @@
 # Contado
 
-App de gestão de despesas pessoais: regista a escrever ou por voz (com o dia, se o disseres), repete sozinha as despesas fixas, avisa quando uma categoria se aproxima do limite mensal e mostra estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. Os dados ficam só no dispositivo.
+App de gestão de despesas pessoais: regista a escrever ou por voz (com o dia, se o disseres), aceita mais de 150 moedas e converte-as com a taxa do dia, repete sozinha as despesas fixas, avisa quando uma categoria se aproxima do limite mensal e mostra estatísticas por semana, mês, trimestre, semestre e ano. Funciona no navegador, instala-se no computador e tem versão Android com widget. As despesas ficam só no dispositivo; a app só vai à internet buscar taxas de câmbio.
 
 ## Começar
 
@@ -20,7 +20,7 @@ npm run build    # versão web final em dist/
 | Pasta | Responsabilidade |
 | --- | --- |
 | `src/domain` | Regras puras, sem interface: dinheiro, datas, períodos, estatísticas, interpretação da voz |
-| `src/data` | Base de dados local (IndexedDB), cópias de segurança, CSV, demonstração |
+| `src/data` | Base de dados local (IndexedDB), taxas de câmbio, cópias de segurança, CSV, demonstração |
 | `src/platform` | O que muda entre web e Android: voz, widget, notificações, ficheiros |
 | `src/i18n` | Os 9 idiomas e os formatos de moeda e data |
 | `src/features` | Um ficheiro por ecrã |
@@ -29,13 +29,17 @@ npm run build    # versão web final em dist/
 
 Regras que mantêm os cálculos certos:
 
-- O dinheiro é guardado em **cêntimos inteiros**; as datas são `AAAA-MM-DD`, sem hora nem fuso.
+- O dinheiro é guardado em **unidades mínimas inteiras** da sua moeda (cêntimos, ou ienes, que não têm; ver `digitsOf` em `src/domain/currencies.ts`); as datas são `AAAA-MM-DD`, sem hora nem fuso.
 - Toda a escrita passa por `src/data/repository.ts`. É aí que se acrescenta uma futura sincronização: cada registo já tem `id` único e `updatedAt`.
 - Nada é apagado automaticamente. Eliminar uma categoria muda as suas despesas para outra.
 - A app trabalha com datas desde 1 de janeiro de 2024 (`FIRST_DAY` em `src/domain/dates.ts`). Registos mais antigos não são apagados.
 - As despesas automáticas (renda, assinaturas) são criadas quando a app abre, com a data certa mesmo que tenham passado vários dias. O `id` junta a regra e a data, por isso nunca se repetem. Editar a regra só muda as próximas.
 - O limite mensal é um campo da categoria e conta o mês civil inteiro. Os meses passados comparam-se com o limite atual, porque não se guarda o histórico de limites.
 - `checkLimits` avisa uma vez por mês e por nível (80%, no limite, ultrapassado). O nível já avisado fica em `meta`, só neste dispositivo.
+- Cada despesa guarda o valor e a moeda em que foi paga. O valor na moeda principal (`value`) calcula-se ao ler, com `createConverter`, e nunca se guarda; por isso mudar a moeda principal não altera despesas.
+- A taxa de uma despesa é a da sua data. Depois de obtida fica na tabela `rates` e já não muda. Enquanto falta, usa-se a do dia mais próximo e o valor aparece com "≈".
+- As taxas vêm do Frankfurter (bancos centrais) e, em reserva, da currency-api (`src/data/ratesSource.ts`). Os pedidos só levam datas e códigos de moedas. `src/data/initialRates.ts` serve quem nunca teve internet; convém renová-lo em cada versão.
+- Ao mudar a moeda principal, os limites são convertidos uma vez e arredondados.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
 

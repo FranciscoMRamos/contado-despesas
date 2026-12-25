@@ -9,7 +9,7 @@ import { LANGS } from '../src/i18n/languages';
 
 const TODAY = '2026-12-24';
 const spend = (id: string, amount: number, date = TODAY, categoryId = 'cat-restaurants') =>
-  saveExpense({ id, amount, description: id, categoryId, date, notes: '' });
+  saveExpense({ id, amount, currency: 'EUR', description: id, categoryId, date, notes: '' });
 const check = async (today = TODAY) => (await checkLimits(today)).map((c) => [c.categoryId, c.level, c.raised]);
 
 beforeEach(async () => {

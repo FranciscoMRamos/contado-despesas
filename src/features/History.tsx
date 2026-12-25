@@ -2,7 +2,7 @@ import { Search, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { filterByCategories, sum } from '../domain/stats';
 import { fold } from '../domain/text';
-import type { Expense } from '../domain/types';
+import type { ValuedExpense } from '../domain/types';
 import type { Key } from '../i18n';
 import { useApp } from '../state';
 import { CategoryFilter, DateField, ExpenseRow } from '../ui/components';
@@ -11,7 +11,7 @@ const SORTS = ['dateDesc', 'dateAsc', 'amountDesc', 'amountAsc'] as const;
 type Sort = (typeof SORTS)[number];
 const PAGE = 100;
 
-export function History({ onOpen }: { onOpen: (e: Expense) => void }) {
+export function History({ onOpen }: { onOpen: (e: ValuedExpense) => void }) {
   const { expenses, i18n, today } = useApp();
   const { t } = i18n;
   const [query, setQuery] = useState('');
@@ -28,8 +28,8 @@ export function History({ onOpen }: { onOpen: (e: Expense) => void }) {
     );
     // `expenses` já vem da mais recente para a mais antiga e a ordenação é estável.
     if (sort === 'dateAsc') return [...list].reverse();
-    if (sort === 'amountDesc') return [...list].sort((a, b) => b.amount - a.amount);
-    if (sort === 'amountAsc') return [...list].sort((a, b) => a.amount - b.amount);
+    if (sort === 'amountDesc') return [...list].sort((a, b) => b.value - a.value);
+    if (sort === 'amountAsc') return [...list].sort((a, b) => a.value - b.value);
     return [...list];
   }, [expenses, selected, needle, from, to, sort]);
 

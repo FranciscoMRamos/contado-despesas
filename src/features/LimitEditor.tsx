@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { setCategoryLimit } from '../data/repository';
+import { digitsOf } from '../domain/currencies';
 import { monthLimitStatus } from '../domain/limits';
 import { centsToInput, parseMoney } from '../domain/money';
 import type { Cents } from '../domain/types';
@@ -11,11 +12,12 @@ import { Modal } from '../ui/components';
 import { LimitRow } from './LimitRow';
 
 export function LimitEditor({ category, onClose }: { category: NamedCategory; onClose: () => void }) {
-  const { expenses, today, i18n, showToast } = useApp();
+  const { expenses, today, i18n, settings, showToast } = useApp();
   const { t } = i18n;
-  const [amount, setAmount] = useState(category.limit ? centsToInput(category.limit, i18n.decimal) : '');
+  const digits = digitsOf(settings.currency);
+  const [amount, setAmount] = useState(category.limit ? centsToInput(category.limit, i18n.decimal, digits) : '');
   const [error, setError] = useState<string | null>(null);
-  const cents = parseMoney(amount);
+  const cents = parseMoney(amount, digits);
 
   const store = async (limit: Cents | null) => {
     try {
@@ -37,10 +39,10 @@ export function LimitEditor({ category, onClose }: { category: NamedCategory; on
           <span className="field-label">{t('limit.one')}</span>
           <span className="amount-box">
             <input
-              inputMode="decimal" autoComplete="off" placeholder={`0${i18n.decimal}00`} value={amount} data-autofocus maxLength={16}
+              inputMode="decimal" autoComplete="off" placeholder={digits ? `0${i18n.decimal}${'0'.repeat(digits)}` : '0'} value={amount} data-autofocus maxLength={16}
               aria-invalid={!!error} onChange={(e) => { setAmount(e.target.value); setError(null); }}
             />
-            <b aria-hidden>€</b>
+            <b aria-hidden>{i18n.currencySymbol(settings.currency)}</b>
           </span>
         </label>
         {error && <p className="error" role="alert">{error}</p>}

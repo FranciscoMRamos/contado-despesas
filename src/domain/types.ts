@@ -1,4 +1,4 @@
-/** Valor em cêntimos (inteiro). Nunca guardar euros em vírgula flutuante. */
+/** Valor inteiro na unidade mínima da sua moeda (cêntimos; ienes, que não têm). Nunca guardar valores em vírgula flutuante. */
 export type Cents = number;
 
 /** Data civil no formato AAAA-MM-DD, sem hora nem fuso horário. */
@@ -8,7 +8,10 @@ export type Repeat = 'week' | 'month' | 'year';
 
 export interface Expense {
   id: string;
+  /** Valor tal como foi pago, na moeda `currency`. */
   amount: Cents;
+  /** Código ISO 4217. */
+  currency: string;
   description: string;
   categoryId: string;
   date: DayKey;
@@ -22,10 +25,18 @@ export interface Expense {
   recurringId?: string;
 }
 
+/** Despesa com o valor na moeda principal. É calculado ao ler e nunca se guarda. */
+export interface ValuedExpense extends Expense {
+  value: Cents;
+  /** Só nas despesas noutra moeda: o dia da taxa usada e se é a da própria data. */
+  rate?: { day: DayKey; exact: boolean };
+}
+
 /** Regra que cria uma despesa igual todas as semanas, meses ou anos. */
 export interface Recurring {
   id: string;
   amount: Cents;
+  currency: string;
   description: string;
   categoryId: string;
   notes: string;
@@ -48,6 +59,8 @@ export interface Category {
   order: number;
   /** Quanto o utilizador quer gastar, no máximo, por mês civil. Sem valor = sem limite. */
   limit?: Cents;
+  /** Moeda do limite: a principal quando foi definido. Sem valor = euros. */
+  limitCurrency?: string;
   updatedAt: number;
 }
 

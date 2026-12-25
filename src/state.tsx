@@ -2,11 +2,13 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db, DEFAULT_SETTINGS, type Settings } from './data/db';
-import { checkLimits, createDueExpenses, loadSettings, type LimitChange } from './data/repository';
+import { retryFailedRates, syncRates } from './data/rates';
+import { checkLimits, createDueExpenses, loadConverter, loadSettings, type LimitChange } from './data/repository';
 import { periodOf } from './domain/periods';
 import { todayKey } from './domain/dates';
+import type { Converter } from './domain/rates';
 import { inRange, sum } from './domain/stats';
-import type { DayKey, Expense, Recurring } from './domain/types';
+import type { DayKey, Expense, Recurring, ValuedExpense } from './domain/types';
 import type { NamedCategory } from './domain/voice/suggest';
 import { createI18n, type I18n } from './i18n';
 import { detectLanguage, LANGS, type Lang } from './i18n/languages';
@@ -17,8 +19,9 @@ import { scheduleSnapshot } from './platform/snapshot';
 export interface Toast { text: string; undo?: () => Promise<unknown> }
 
 interface AppState {
-  /** Todas as despesas, das mais recentes para as mais antigas. */
-  expenses: readonly Expense[];
+  /** Todas as despesas, das mais recentes para as mais antigas, com o valor na moeda principal. */
+  expenses: readonly ValuedExpense[];
+  converter: Converter;
   categories: readonly NamedCategory[];
   /** Regras das despesas automáticas. */
   recurring: readonly Recurring[];
@@ -70,23 +73,29 @@ const byNewest = (a: Expense, b: Expense) =>
   b.date < a.date ? -1 : b.date > a.date ? 1 : b.createdAt - a.createdAt;
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const expenses = useLiveQuery(async () => (await db.expenses.toArray()).sort(byNewest));
+  const rawExpenses = useLiveQuery(async () => (await db.expenses.toArray()).sort(byNewest));
   const rawCategories = useLiveQuery(() => db.categories.orderBy('order').toArray());
   const recurring = useLiveQuery(() => db.recurring.toArray());
   const settings = useLiveQuery(loadSettings);
+  const converter = useLiveQuery(loadConverter);
   const today = useToday();
   const deviceLang = useDeviceLanguage();
   const [toast, setToast] = useState<Toast | null>(null);
   const [limitAlerts, setLimitAlerts] = useState<readonly LimitChange[]>([]);
   const clearLimitAlerts = useCallback(() => setLimitAlerts([]), []);
 
+  // A moeda vem do conversor, para o símbolo e os valores mudarem ao mesmo tempo.
+  const main = converter?.main ?? DEFAULT_SETTINGS.currency;
   const chosen = settings?.language ?? DEFAULT_SETTINGS.language;
   const lang = LANGS.find((l) => l === chosen) ?? deviceLang;
-  const i18n = useMemo(() => createI18n(lang), [lang]);
+  const i18n = useMemo(() => createI18n(lang, main), [lang, main]);
+  const expenses = useMemo(() => converter && rawExpenses?.map(converter.value), [rawExpenses, converter]);
 
   const categories = useMemo(
-    () => rawCategories?.map((c): NamedCategory => ({ ...c, label: c.name ?? i18n.t(`cat.${c.key ?? 'other'}`) })),
-    [rawCategories, i18n],
+    () => converter && rawCategories?.map((c): NamedCategory => ({
+      ...c, limit: converter.limit(c), limitCurrency: c.limit ? converter.main : undefined, label: c.name ?? i18n.t(`cat.${c.key ?? 'other'}`),
+    })),
+    [rawCategories, converter, i18n],
   );
   const categoryOf = useCallback(
     (id: string): NamedCategory =>
@@ -131,6 +140,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch((e) => console.error('despesas automáticas', e));
   }, [recurring, today]);
 
+  // Obter as taxas de hoje e as das despesas noutra moeda; sem internet, tenta outra vez quando ela voltar.
+  useEffect(() => {
+    if (rawExpenses) void syncRates(today);
+  }, [rawExpenses, main, today]);
+  useEffect(() => {
+    const retry = () => {
+      if (document.visibilityState !== 'visible') return;
+      retryFailedRates();
+      void syncRates(today);
+    };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [today]);
+
   // Depois de cada alteração às despesas ou aos limites: avisar uma vez por cada nível atingido.
   useEffect(() => {
     if (!expenses || !rawCategories) return;
@@ -164,10 +191,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const state = useMemo(
     () =>
-      expenses && categories && recurring && settings
-        ? { expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast, limitAlerts, clearLimitAlerts }
+      expenses && converter && categories && recurring && settings
+        ? { expenses, converter, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast, limitAlerts, clearLimitAlerts }
         : null,
-    [expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, limitAlerts, clearLimitAlerts],
+    [expenses, converter, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, limitAlerts, clearLimitAlerts],
   );
   return state && <Context value={state}>{children}</Context>;
 }

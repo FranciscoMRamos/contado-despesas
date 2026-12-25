@@ -75,5 +75,14 @@ wait_for "Restaurants: over the limit"; shot 9-aviso-na-app
 adb shell cmd statusbar expand-notifications; sleep 2; shot 10-notificacao
 tap "Restaurants: over the limit"
 wait_for "€2.50 over the limit"; shot 11-estatisticas; echo "OK: a notificação abre as estatísticas da categoria"
+# Moedas: registar uma despesa em dólares e ver o valor original ao lado do convertido.
+adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
+wait_for "New expense"; sleep 1
+adb shell input text "10"; sleep 1
+tap "Currency: Euro"; shot 12-moedas
+tap "US Dollar"; sleep 1
+tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
+adb shell input keyevent KEYCODE_ENTER
+wait_for "US\$10.00"; shot 14-convertida; echo "OK: despesa noutra moeda"
 adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

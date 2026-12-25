@@ -109,6 +109,28 @@ export const pt = {
   'limit.see': 'Ver',
   'limit.channel': 'Avisos de limites',
 
+  'cur.title': 'Moedas',
+  'cur.one': 'Moeda',
+  'cur.main': 'Moeda principal',
+  'cur.mainHint': 'Os totais, as estatísticas e os limites aparecem nesta moeda. Cada despesa guarda o valor e a moeda em que foi paga.',
+  'cur.changed': 'Moeda principal: {name}',
+  'cur.converter': 'Conversor',
+  'cur.from': 'De',
+  'cur.to': 'Para',
+  'cur.swap': 'Trocar as moedas',
+  'cur.search': 'Procurar por nome ou código',
+  'cur.none': 'Nenhuma moeda encontrada.',
+  'cur.common': 'Mais usadas',
+  'cur.all': 'Todas as moedas',
+  'cur.rates': 'Taxas de câmbio',
+  'cur.ratesDay': 'Taxas de {date}.',
+  'cur.ratesHint': 'A app atualiza-as uma vez por dia, quando há internet, e guarda-as para usares offline. Cada despesa fica com a taxa da sua data. São valores de referência: o teu banco pode cobrar um pouco mais.',
+  'cur.update': 'Atualizar agora',
+  'cur.updateError': 'Não foi possível atualizar as taxas. Confirma a ligação à internet.',
+  'cur.equals': '{amount} à taxa de {date}',
+  'cur.about': 'Cerca de {amount}. Acerta-se quando houver a taxa do dia.',
+  'cur.paid': 'Valor pago',
+
   'err.load': 'Não foi possível abrir os dados guardados neste dispositivo.', 'err.save': 'Não foi possível guardar. Tenta outra vez.', 'err.reload': 'Tentar outra vez',
 } as const;
 

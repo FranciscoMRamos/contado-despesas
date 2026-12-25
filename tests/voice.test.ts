@@ -5,7 +5,7 @@ import type { Lang } from '../src/i18n/languages';
 import { categories, expense } from './helpers';
 
 const run = (lang: Lang, text: string, cats = categories()) => {
-  const d = parseVoice(text, { lang, today: '2026-12-23', categories: cats, history: [] });
+  const d = parseVoice(text, { lang, today: '2026-12-23', currency: 'EUR', categories: cats, history: [] });
   return [d.amount, d.description, d.categoryId?.replace('cat-', '') ?? null, d.date.slice(8)];
 };
 

@@ -36,8 +36,8 @@ export const tokenize = (s: string): Token[] =>
   s
     .replace(/[\u00a0\u202f]/g, ' ')
     .replace(/’/g, "'")
-    .replace(/(\d)\s*€\s*(\d{2})\b/g, '$1,$2 €')
-    .replace(/€/g, ' € ')
+    .replace(/(\d)\s*([€$£])\s*(\d{2})\b(?![.,]?\d)/g, '$1,$3 $2')
+    .replace(/(?:\b(?:US|CA|AU|NZ|HK|NT|MX|A|R))?\$|\p{Sc}/gu, ' $& ')
     .replace(/(\d)([^\d.,\s])/g, '$1 $2')
     .replace(/\b(\d{1,3}) (?=\d{3}\b)/g, '$1')
     .split(/\s+/)

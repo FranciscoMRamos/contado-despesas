@@ -1,7 +1,7 @@
 import { CalendarDays, Repeat, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { FIRST_DAY } from '../domain/dates';
-import type { ColorId, DayKey, Expense } from '../domain/types';
+import type { ColorId, DayKey, ValuedExpense } from '../domain/types';
 import type { NamedCategory } from '../domain/voice/suggest';
 import { limitTitle } from '../platform/notify';
 import { href } from '../router';
@@ -105,7 +105,7 @@ export function CategoryFilter({ selected, onChange }: { selected: ReadonlySet<s
   );
 }
 
-export function ExpenseRow({ expense, onOpen, showDate }: { expense: Expense; onOpen: (e: Expense) => void; showDate?: boolean }) {
+export function ExpenseRow({ expense, onOpen, showDate }: { expense: ValuedExpense; onOpen: (e: ValuedExpense) => void; showDate?: boolean }) {
   const { categoryOf, i18n, today } = useApp();
   const category = categoryOf(expense.categoryId);
   return (
@@ -121,7 +121,10 @@ export function ExpenseRow({ expense, onOpen, showDate }: { expense: Expense; on
             {expense.notes && <> · {expense.notes}</>}
           </small>
         </span>
-        <span className="expense-amount">{i18n.money(expense.amount)}</span>
+        <span className="expense-amount">
+          {expense.rate && !expense.rate.exact && '≈ '}{i18n.money(expense.value)}
+          {expense.rate && <small>{i18n.money(expense.amount, expense.currency)}</small>}
+        </span>
       </button>
     </li>
   );

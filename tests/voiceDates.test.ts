@@ -14,7 +14,7 @@ import { categories } from './helpers';
 
 // 24/12/2026 é uma quinta-feira.
 const run = (lang: Lang, text: string) => {
-  const d = parseVoice(text, { lang, today: '2026-12-24', categories: categories(), history: [] });
+  const d = parseVoice(text, { lang, today: '2026-12-24', currency: 'EUR', categories: categories(), history: [] });
   return [d.date, d.amount, d.description, d.repeat];
 };
 

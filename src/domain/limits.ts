@@ -1,6 +1,6 @@
 import { periodOf } from './periods';
 import { filterByCategories, inRange, sum } from './stats';
-import type { Cents, DayKey, Expense } from './types';
+import type { Cents, DayKey, ValuedExpense } from './types';
 
 /** 0 = à vontade, 1 = perto do limite, 2 = no limite, 3 = ultrapassado. */
 export type LimitLevel = 0 | 1 | 2 | 3;
@@ -22,7 +22,7 @@ export function limitStatus(spent: Cents, limit: Cents): LimitStatus {
 }
 
 /** Situação do limite no mês civil que contém `day`. */
-export function monthLimitStatus(all: readonly Expense[], categoryId: string, limit: Cents, day: DayKey): LimitStatus {
+export function monthLimitStatus(all: readonly ValuedExpense[], categoryId: string, limit: Cents, day: DayKey): LimitStatus {
   const month = periodOf('month', day);
   return limitStatus(sum(filterByCategories(inRange(all, month.start, month.end), new Set([categoryId]))), limit);
 }

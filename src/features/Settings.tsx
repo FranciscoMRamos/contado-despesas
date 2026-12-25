@@ -1,4 +1,4 @@
-import { ChevronRight, Download, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
+import { ChevronRight, Coins, Download, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createBackup, mergeBackup, parseBackup } from '../data/backup';
 import { toCsv } from '../data/csv';
@@ -48,6 +48,7 @@ export function Settings() {
 
       <a className="card row-link" href={href('recurring')}><Repeat size={20} /><span>{t('auto.title')}</span><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('limits')}><Gauge size={20} /><span>{t('limit.title')}</span><ChevronRight size={18} /></a>
+      <a className="card row-link" href={href('currencies')}><Coins size={20} /><span>{t('cur.title')}</span><small>{settings.currency}</small><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('categories')}><Shapes size={20} /><span>{t('nav.categories')}</span><ChevronRight size={18} /></a>
 
       <section className="card settings">
@@ -95,7 +96,7 @@ export function Settings() {
             type="button" className="action"
             onClick={exporting(() => exportFile(
               `contado-${today}.csv`,
-              toCsv([t('form.date'), t('form.description'), t('form.category'), `${t('form.amount')} (€)`, t('form.notes')], expenses, (id) => categoryOf(id).label, i18n.date),
+              toCsv([t('form.date'), t('form.description'), t('form.category'), `${t('form.amount')} (${settings.currency})`, t('cur.paid'), t('cur.one'), t('form.notes')], expenses, settings.currency, (id) => categoryOf(id).label, i18n.date),
               'text/csv',
             ))}
           ><FileSpreadsheet size={20} />{t('set.exportCsv')}</button>

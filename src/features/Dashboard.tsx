@@ -1,8 +1,9 @@
 import { ChevronRight, Mic, Plus } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { monthLimitStatus } from '../domain/limits';
 import { bucketsOf, periodOf } from '../domain/periods';
 import { inRange, sum, totalsByCategory } from '../domain/stats';
-import type { Expense } from '../domain/types';
+import type { ValuedExpense } from '../domain/types';
 import { loadDemo } from '../data/demo';
 import { go, href } from '../router';
 import { useApp } from '../state';
@@ -10,7 +11,7 @@ import { CategoryBadge, ExpenseRow } from '../ui/components';
 import { LimitRow } from './LimitRow';
 import { CategoryBreakdown } from './CategoryBreakdown';
 
-export function Dashboard({ onOpen }: { onOpen: (e: Expense) => void }) {
+export function Dashboard({ onOpen }: { onOpen: (e: ValuedExpense) => void }) {
   const { expenses, categories, categoryOf, today, i18n } = useApp();
   const { t } = i18n;
   const month = periodOf('month', today);
@@ -38,7 +39,7 @@ export function Dashboard({ onOpen }: { onOpen: (e: Expense) => void }) {
       <section className="hero">
         <div>
           <p>{t('dash.month', { month: i18n.month(today) })}</p>
-          <p className="hero-total">{i18n.money(monthTotal)}</p>
+          <p className="hero-total" style={{ '--length': i18n.money(monthTotal).length } as CSSProperties}>{i18n.money(monthTotal)}</p>
         </div>
         <a className="hero-days" href={href('stats')} aria-label={t('stats.evolution')}>
           {days.map((d) => (
