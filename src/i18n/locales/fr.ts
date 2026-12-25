@@ -30,6 +30,7 @@ export const fr: Dictionary = {
   'voice.again': 'Parler à nouveau', 'voice.type': 'Ou écrivez la phrase', 'voice.interpret': 'Interpréter',
   'voice.errPermission': 'Pas d\'accès au micro. Autorisez-le dans les réglages du téléphone ou du navigateur.',
   'voice.errUnsupported': 'La reconnaissance vocale n’est pas disponible ici. Écrivez la phrase ci-dessous.',
+  'voice.errDictation': 'Sur iPhone, touchez le champ ci-dessous et dictez la phrase avec le micro du clavier.',
   'voice.errSilence': 'Je n\'ai rien entendu. Réessayez.', 'voice.errNetwork': 'La reconnaissance vocale nécessite internet sur cet appareil.',
   'voice.errOther': 'La reconnaissance vocale a échoué. Réessayez.', 'voice.noAmount': 'Je n\'ai pas compris le montant. Saisissez-le ci-dessous.',
 

@@ -30,6 +30,7 @@ export const es: Dictionary = {
   'voice.again': 'Hablar otra vez', 'voice.type': 'O escribe la frase', 'voice.interpret': 'Interpretar',
   'voice.errPermission': 'Sin acceso al micrófono. Autorízalo en los ajustes del teléfono o del navegador.',
   'voice.errUnsupported': 'El reconocimiento de voz no está disponible aquí. Escribe la frase abajo.',
+  'voice.errDictation': 'En el iPhone, toca el campo de abajo y dicta la frase con el micrófono del teclado.',
   'voice.errSilence': 'No he oído nada. Inténtalo otra vez.', 'voice.errNetwork': 'El reconocimiento de voz necesita internet en este dispositivo.',
   'voice.errOther': 'El reconocimiento de voz ha fallado. Inténtalo otra vez.', 'voice.noAmount': 'No he entendido el importe. Escríbelo abajo.',
 
