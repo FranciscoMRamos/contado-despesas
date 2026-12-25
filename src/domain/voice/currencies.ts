@@ -1,21 +1,17 @@
 import type { Lang } from '../../i18n/languages';
 import { CURRENCIES, isCurrency } from '../currencies';
+import { SPOKEN, SYMBOLS } from '../currencyData';
 import { fold } from '../text';
 import type { Token } from './tokens';
 
 /*
- * Os nomes falados vêm do próprio Intl ("dólares canadianos", "Swiss francs"), por isso
+ * Os nomes falados ("dólares canadianos", "Swiss francs") vêm de currencyData.ts e
  * cobrem todas as moedas nos 9 idiomas. Quando só se diz "dólares" ou "$", que servem
  * para várias moedas, vale a moeda principal se for uma delas; senão, a mais usada.
  */
 const COMMON = 'EUR USD GBP JPY CNY CHF BRL INR MXN KRW TRY RUB SEK CZK AED RSD MAD'.split(' ');
 
-/** O Intl conhece variantes que mudam os nomes: "dólares americanos" (pt-BR) e "dólares dos Estados Unidos" (pt-PT). */
-const LOCALES: Record<Lang, string[]> = {
-  pt: ['pt-PT', 'pt-BR'], en: ['en-GB', 'en-US'], es: ['es-ES', 'es-MX'], it: ['it-IT'], de: ['de-DE'], fr: ['fr-FR'], ru: ['ru-RU'], zh: ['zh-CN'], ja: ['ja-JP'],
-};
-
-/** Formas correntes que o Intl não traz. */
+/** Formas correntes que os dados gerados não trazem. */
 const EXTRA: Record<Lang, [string, string][]> = {
   pt: [], de: [['amerikanische Dollar', 'USD'], ['kanadische Dollar', 'CAD']],
   en: [['American dollar', 'USD'], ['American dollars', 'USD'], ['pounds sterling', 'GBP']],
@@ -51,26 +47,18 @@ export function currencyWords(lang: Lang): CurrencyWords {
     if (!list.includes(code)) list.push(code);
     groups.set(word, list);
   };
-  const text = (locale: string, code: string, currencyDisplay: 'name' | 'symbol' | 'narrowSymbol', n: number) =>
-    fold(new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay, maximumFractionDigits: 0, minimumFractionDigits: 0 })
-      .formatToParts(n).find((p) => p.type === 'currency')?.value ?? '');
-
-  for (const code of CURRENCIES) {
-    for (const locale of LOCALES[lang]) {
-      for (const n of [1, 2, 5]) {
-        const name = text(locale, code, 'name', n);
-        phrases.set(name, code);
-        const words = name.split(' ');
-        group(lang === 'ru' ? words.find((w) => RU_NOUN.test(w)) : lang === 'en' || lang === 'de' ? words.at(-1)!.split('-').at(-1) : words[0], code);
-      }
+  const spoken = SPOKEN[lang].split(';');
+  CURRENCIES.forEach((code, i) => {
+    for (const name of spoken[i]!.split('|').map(fold)) {
+      phrases.set(name, code);
+      const words = name.split(' ');
+      group(lang === 'ru' ? words.find((w) => RU_NOUN.test(w)) : lang === 'en' || lang === 'de' ? words.at(-1)!.split('-').at(-1) : words[0], code);
     }
-    for (const locale of [...LOCALES[lang], 'en-GB']) {
-      for (const symbol of [text(locale, code, 'narrowSymbol', 1), text(locale, code, 'symbol', 1)]) {
-        // Símbolos feitos só de letras confundem-se com unidades ("10 km", "5 l"); ficam os mais conhecidos.
-        if (/\p{Sc}/u.test(symbol) || ['kr', 'zł', 'kc'].includes(symbol)) group(symbol, code);
-      }
+    for (const symbol of SYMBOLS[code]!.map(fold)) {
+      // Símbolos feitos só de letras confundem-se com unidades ("10 km", "5 l"); ficam os mais conhecidos.
+      if (/\p{Sc}/u.test(symbol) || ['kr', 'zł', 'kc'].includes(symbol)) group(symbol, code);
     }
-  }
+  });
   for (const [name, code] of EXTRA[lang]) phrases.set(fold(name), code);
   const out: CurrencyWords = {
     phrases: [...phrases].map(([name, code]) => ({ words: name.split(' '), code })).sort((a, b) => b.words.length - a.words.length || b.words[0]!.length - a.words[0]!.length),

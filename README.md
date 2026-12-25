@@ -39,6 +39,7 @@ Regras que mantêm os cálculos certos:
 - Cada despesa guarda o valor e a moeda em que foi paga. O valor na moeda principal (`value`) calcula-se ao ler, com `createConverter`, e nunca se guarda; por isso mudar a moeda principal não altera despesas.
 - A taxa de uma despesa é a da sua data. Depois de obtida fica na tabela `rates` e já não muda. Enquanto falta, usa-se a do dia mais próximo e o valor aparece com "≈".
 - As taxas vêm do Frankfurter (bancos centrais) e, em reserva, da currency-api (`src/data/ratesSource.ts`). Os pedidos só levam datas e códigos de moedas. `src/data/initialRates.ts` serve quem nunca teve internet; convém renová-lo em cada versão.
+- Os nomes e símbolos das moedas vão dentro da app (`currencyData.ts`, gerado por `scripts/currency-data.mjs`), porque o Android só conhece os das mais comuns.
 - Ao mudar a moeda principal, os limites são convertidos uma vez e arredondados.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.

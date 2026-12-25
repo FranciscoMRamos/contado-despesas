@@ -79,10 +79,11 @@ wait_for "€2.50 over the limit"; shot 11-estatisticas; echo "OK: a notificaç�
 adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
 wait_for "New expense"; sleep 1
 adb shell input text "10"; sleep 1
-tap "Currency: Euro"; shot 12-moedas
+tap "Currency: Euro"; wait_for "Angolan Kwanza"; shot 12-moedas
 tap "US Dollar"; sleep 1
 tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
 adb shell input keyevent KEYCODE_ENTER
+wait_for "Spent in"; tap "History"
 wait_for "US\$10.00"; shot 14-convertida; echo "OK: despesa noutra moeda"
 adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

@@ -8,7 +8,8 @@ import { fr } from './locales/fr';
 import { ru } from './locales/ru';
 import { zh } from './locales/zh';
 import { ja } from './locales/ja';
-import { BASE, digitsOf, unitOf } from '../domain/currencies';
+import { BASE, CURRENCIES, digitsOf, unitOf } from '../domain/currencies';
+import { NAMES, SYMBOLS } from '../domain/currencyData';
 import { addDays, toUTC } from '../domain/dates';
 import { periodOf, type Period } from '../domain/periods';
 import type { Cents, DayKey } from '../domain/types';
@@ -30,7 +31,7 @@ export function createI18n(lang: Lang, main: string = BASE) {
     return (d: DayKey) => f.format(toUTC(d));
   };
   const formats = new Map<string, Intl.NumberFormat>();
-  const format = (code: string, kind: 'full' | 'round' | 'compact' | 'symbol') => {
+  const format = (code: string, kind: 'full' | 'round' | 'compact') => {
     const key = code + kind;
     let f = formats.get(key);
     if (!f) {
@@ -38,13 +39,13 @@ export function createI18n(lang: Lang, main: string = BASE) {
       f = new Intl.NumberFormat(locale, {
         style: 'currency', currency: code, useGrouping: 'always' as never, minimumFractionDigits: digits, maximumFractionDigits: digits,
         ...(kind === 'compact' && { notation: 'compact', maximumFractionDigits: 1 }),
-        ...(kind === 'symbol' && { currencyDisplay: 'narrowSymbol' }),
       });
       formats.set(key, f);
     }
     return f;
   };
-  const names = new Intl.DisplayNames(locale, { type: 'currency' });
+  // Os nomes vêm com a app: o Intl do WebView do Android só conhece os das moedas mais comuns.
+  const names = NAMES[lang].split(';');
   const unit = unitOf(main);
   const rate = new Intl.NumberFormat(locale, { maximumSignificantDigits: 5 });
   const count = new Intl.NumberFormat(locale);
@@ -74,8 +75,8 @@ export function createI18n(lang: Lang, main: string = BASE) {
     money: (c: Cents, code = main) => format(code, Math.abs(c) >= 1_000_000 * unitOf(code) ? 'round' : 'full').format(c / unitOf(code)),
     /** Para eixos: sem cêntimos, abreviado a partir de 10 000. */
     moneyAxis: (c: Cents) => format(main, Math.abs(c) >= 10_000 * unit ? 'compact' : 'round').format(c / unit),
-    currencyName: (code: string) => capital(names.of(code) ?? code),
-    currencySymbol: (code: string) => format(code, 'symbol').formatToParts(0).find((p) => p.type === 'currency')?.value ?? code,
+    currencyName: (code: string) => capital(names[CURRENCIES.indexOf(code)] ?? code),
+    currencySymbol: (code: string) => SYMBOLS[code]?.[0] ?? code,
     rate: (n: number) => rate.format(n),
     number: (n: number) => count.format(n),
     percent: (r: number) => percent.format(r),
