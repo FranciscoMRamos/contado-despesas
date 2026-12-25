@@ -2,7 +2,7 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db, DEFAULT_SETTINGS, type Settings } from './data/db';
-import { createDueExpenses, loadSettings } from './data/repository';
+import { checkLimits, createDueExpenses, loadSettings, type LimitChange } from './data/repository';
 import { periodOf } from './domain/periods';
 import { todayKey } from './domain/dates';
 import { inRange, sum } from './domain/stats';
@@ -11,6 +11,7 @@ import type { NamedCategory } from './domain/voice/suggest';
 import { createI18n, type I18n } from './i18n';
 import { detectLanguage, LANGS, type Lang } from './i18n/languages';
 import { isAndroid, Theme, Widget } from './platform/native';
+import { dismissLimit, notifyLimit } from './platform/notify';
 import { scheduleSnapshot } from './platform/snapshot';
 
 export interface Toast { text: string; undo?: () => Promise<unknown> }
@@ -28,6 +29,9 @@ interface AppState {
   deviceLang: Lang;
   toast: Toast | null;
   showToast: (toast: Toast | null) => void;
+  /** Limites que acabaram de ficar perto ou acima, para o aviso no topo do ecrã. */
+  limitAlerts: readonly LimitChange[];
+  clearLimitAlerts: () => void;
 }
 
 const Context = createContext<AppState | null>(null);
@@ -73,6 +77,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const today = useToday();
   const deviceLang = useDeviceLanguage();
   const [toast, setToast] = useState<Toast | null>(null);
+  const [limitAlerts, setLimitAlerts] = useState<readonly LimitChange[]>([]);
+  const clearLimitAlerts = useCallback(() => setLimitAlerts([]), []);
 
   const chosen = settings?.language ?? DEFAULT_SETTINGS.language;
   const lang = LANGS.find((l) => l === chosen) ?? deviceLang;
@@ -114,6 +120,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Ao abrir, ao mudar o dia e ao alterar uma regra: criar as despesas automáticas em falta.
   const latestI18n = useRef(i18n);
   latestI18n.current = i18n;
+  const latestCategoryOf = useRef(categoryOf);
+  latestCategoryOf.current = categoryOf;
   useEffect(() => {
     if (!recurring?.some((r) => r.doneUntil < today)) return;
     createDueExpenses(today)
@@ -122,6 +130,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       .catch((e) => console.error('despesas automáticas', e));
   }, [recurring, today]);
+
+  // Depois de cada alteração às despesas ou aos limites: avisar uma vez por cada nível atingido.
+  useEffect(() => {
+    if (!expenses || !rawCategories) return;
+    checkLimits(today)
+      .then((changes) => {
+        if (!changes.length) return;
+        const changed = new Set(changes.map((c) => c.categoryId));
+        setLimitAlerts((old) => [...old.filter((a) => !changed.has(a.categoryId)), ...changes.filter((c) => c.raised)]);
+        for (const c of changes) {
+          if (c.raised) notifyLimit(c, latestCategoryOf.current(c.categoryId).label, latestI18n.current);
+          else dismissLimit(c.categoryId);
+        }
+      })
+      .catch((e) => console.error('limites', e));
+  }, [expenses, rawCategories, today]);
 
   // Depois de cada alteração: atualizar a cópia de recuperação e o widget.
   useEffect(() => {
@@ -141,9 +165,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const state = useMemo(
     () =>
       expenses && categories && recurring && settings
-        ? { expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast }
+        ? { expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, showToast: setToast, limitAlerts, clearLimitAlerts }
         : null,
-    [expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast],
+    [expenses, categories, recurring, categoryOf, settings, today, i18n, deviceLang, toast, limitAlerts, clearLimitAlerts],
   );
   return state && <Context value={state}>{children}</Context>;
 }

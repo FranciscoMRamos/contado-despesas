@@ -50,18 +50,24 @@ function Frame({ ticks, width, left, format }: { ticks: number[]; width: number;
   );
 }
 
+/** Linha horizontal de referência; o nome fica na legenda, para não tapar as barras. */
+function Limit({ value, max, left, width }: { value: number; max: number; left: number; width: number }) {
+  const y = TOP + plot * (1 - value / max);
+  return <line className="limit-line" x1={left} x2={width} y1={y} y2={y} />;
+}
+
 const leftSpace = (labels: string[]) => Math.max(...labels.map((l) => l.length)) * 6.6 + 12;
 /** Mostra só as etiquetas que cabem, sempre com o mesmo intervalo. */
 const labelStep = (count: number, room: number, widest: number) => Math.max(1, Math.ceil((count * (widest * 6.6 + 10)) / room));
 
 export interface BarDatum { key: string; label: string; title: string; value: number }
 
-export function BarChart({ data, format, formatAxis, label }: {
-  data: BarDatum[]; format: (v: number) => string; formatAxis: (v: number) => string; label: string;
+export function BarChart({ data, format, formatAxis, label, limit }: {
+  data: BarDatum[]; format: (v: number) => string; formatAxis: (v: number) => string; label: string; limit?: number;
 }) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
-  const ticks = niceTicks(Math.max(...data.map((d) => d.value)));
+  const ticks = niceTicks(Math.max(limit ?? 0, ...data.map((d) => d.value)));
   const left = leftSpace(ticks.map(formatAxis));
   const slot = (width - left) / data.length;
   const bar = Math.min(24, Math.max(3, slot - (slot < 14 ? 2 : 8)));
@@ -96,6 +102,7 @@ export function BarChart({ data, format, formatAxis, label }: {
               </g>
             );
           })}
+          {limit && <Limit value={limit} max={max} left={left} width={width} />}
         </svg>
       )}
       {current && (
@@ -107,14 +114,14 @@ export function BarChart({ data, format, formatAxis, label }: {
 
 export interface LineSeries { name: string; values: number[]; kind: 'main' | 'context' }
 
-export function LineChart({ series, titleAt, labelAt, format, formatAxis, label }: {
+export function LineChart({ series, titleAt, labelAt, format, formatAxis, label, limit }: {
   series: LineSeries[]; titleAt: (i: number) => string; labelAt: (i: number) => string;
-  format: (v: number) => string; formatAxis: (v: number) => string; label: string;
+  format: (v: number) => string; formatAxis: (v: number) => string; label: string; limit?: number;
 }) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   const count = Math.max(2, ...series.map((s) => s.values.length));
-  const ticks = niceTicks(Math.max(...series.flatMap((s) => s.values)));
+  const ticks = niceTicks(Math.max(limit ?? 0, ...series.flatMap((s) => s.values)));
   const left = leftSpace(ticks.map(formatAxis));
   const max = ticks.at(-1)!;
   const inner = Math.max(1, width - left - 8);
@@ -148,6 +155,7 @@ export function LineChart({ series, titleAt, labelAt, format, formatAxis, label 
               </g>
             );
           })}
+          {limit && <Limit value={limit} max={max} left={left} width={width} />}
           <rect
             x={left} y={TOP} width={inner} height={plot} className="hit" tabIndex={0} role="slider" aria-label={label}
             aria-valuemin={1} aria-valuemax={count} aria-valuenow={(active ?? 0) + 1}

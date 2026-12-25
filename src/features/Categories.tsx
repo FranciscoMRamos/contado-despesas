@@ -61,6 +61,7 @@ function CategoryEditor({ category, count, onClose }: { category: NamedCategory 
     const row: Category = {
       id: category?.id ?? newId(), key: category?.key ?? null, name: keepsKey ? null : label, color, icon,
       order: category?.order ?? Math.max(0, ...categories.map((c) => c.order)) + 1, updatedAt: 0,
+      ...(category?.limit && { limit: category.limit }),
     };
     try {
       await saveCategory(row);
@@ -105,7 +106,7 @@ function CategoryEditor({ category, count, onClose }: { category: NamedCategory 
           <CategoryBadge category={{ color, icon }} />
           <label className="field">
             <span className="field-label">{t('cats.name')}</span>
-            <input className="input" value={name} maxLength={40} autoFocus={!category} aria-invalid={!!error} onChange={(e) => { setName(e.target.value); setError(null); }} />
+            <input className="input" value={name} maxLength={40} data-autofocus={category ? undefined : true} aria-invalid={!!error} onChange={(e) => { setName(e.target.value); setError(null); }} />
           </label>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

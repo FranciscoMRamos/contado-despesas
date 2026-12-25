@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app';
 import { go, ROUTES } from '../router';
 import { isAndroid } from './native';
+import { LIMIT_URL } from './notify';
 
 /** Liga o botão "voltar" e os toques no widget e nos atalhos do ícone. */
 export function connectAndroid(): void {
@@ -17,6 +18,7 @@ export function connectAndroid(): void {
     if (url === 'contado://voz') go('voice', { ouvir: String(Date.now()) });
     else if (url === 'contado://adicionar') go('add');
     else if (url === 'contado://inicio') go('dashboard');
+    else if (url?.startsWith(LIMIT_URL)) go('stats', { categoria: decodeURIComponent(url.slice(LIMIT_URL.length)), aviso: String(Date.now()) });
   };
   void App.addListener('appUrlOpen', ({ url }) => open(url));
   void App.getLaunchUrl().then((r) => open(r?.url));
