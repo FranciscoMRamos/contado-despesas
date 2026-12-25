@@ -87,5 +87,6 @@ tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
 adb shell input keyevent KEYCODE_ENTER
 wait_for "Spent in"; tap "History"
 wait_for "US\$10.00"; shot 14-convertida; echo "OK: despesa noutra moeda"
-adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A8 && exit 1
+# Só contam as falhas da Contado: o uiautomator, que lê o ecrã, também pode cair e regista-as da mesma forma.
+adb logcat -d | grep -E "AndroidRuntime: Process: $PKG|Fatal signal .*$PKG|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"
