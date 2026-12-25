@@ -29,6 +29,7 @@ export const pt = {
   'voice.again': 'Falar outra vez', 'voice.type': 'Ou escreve a frase', 'voice.interpret': 'Interpretar',
   'voice.errPermission': 'Sem acesso ao microfone. Autoriza-o nas definições do telemóvel ou do navegador.',
   'voice.errUnsupported': 'O reconhecimento de voz não está disponível aqui. Escreve a frase em baixo.',
+  'voice.errDictation': 'No iPhone, toca no campo em baixo e dita a frase com o microfone do teclado.',
   'voice.errSilence': 'Não ouvi nada. Tenta outra vez.', 'voice.errNetwork': 'O reconhecimento de voz precisa de internet neste dispositivo.',
   'voice.errOther': 'O reconhecimento de voz falhou. Tenta outra vez.', 'voice.noAmount': 'Não percebi o valor. Escreve-o em baixo.',
 

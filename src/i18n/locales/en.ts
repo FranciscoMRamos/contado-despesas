@@ -30,6 +30,7 @@ export const en: Dictionary = {
   'voice.again': 'Speak again', 'voice.type': 'Or type the sentence', 'voice.interpret': 'Read it',
   'voice.errPermission': 'No microphone access. Allow it in your phone or browser settings.',
   'voice.errUnsupported': "Speech recognition isn't available here. Type the sentence below.",
+  'voice.errDictation': "On iPhone, tap the field below and dictate the sentence with the keyboard's microphone.",
   'voice.errSilence': "I didn't hear anything. Try again.", 'voice.errNetwork': 'Speech recognition needs internet on this device.',
   'voice.errOther': 'Speech recognition failed. Try again.', 'voice.noAmount': "I didn't catch the amount. Enter it below.",
 

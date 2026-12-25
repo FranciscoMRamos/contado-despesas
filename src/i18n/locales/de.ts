@@ -30,6 +30,7 @@ export const de: Dictionary = {
   'voice.again': 'Noch einmal sprechen', 'voice.type': 'Oder Satz eintippen', 'voice.interpret': 'Auswerten',
   'voice.errPermission': 'Kein Zugriff auf das Mikrofon. Erlaube ihn in den Einstellungen des Telefons oder Browsers.',
   'voice.errUnsupported': 'Spracherkennung ist hier nicht verfügbar. Tippe den Satz unten ein.',
+  'voice.errDictation': 'Tippe auf dem iPhone auf das Feld unten und diktiere den Satz mit dem Mikrofon der Tastatur.',
   'voice.errSilence': 'Ich habe nichts gehört. Versuch es noch einmal.', 'voice.errNetwork': 'Die Spracherkennung braucht auf diesem Gerät Internet.',
   'voice.errOther': 'Die Spracherkennung ist fehlgeschlagen. Versuch es noch einmal.', 'voice.noAmount': 'Den Betrag habe ich nicht verstanden. Gib ihn unten ein.',
 

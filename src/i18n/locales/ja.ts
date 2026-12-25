@@ -30,6 +30,7 @@ export const ja: Dictionary = {
   'voice.again': 'もう一度話す', 'voice.type': 'または文章を入力', 'voice.interpret': '読み取る',
   'voice.errPermission': 'マイクを使えません。スマートフォンまたはブラウザの設定で許可してください。',
   'voice.errUnsupported': 'ここでは音声認識を使えません。下に文章を入力してください。',
+  'voice.errDictation': 'iPhoneでは、下の入力欄をタップし、キーボードのマイクで文章を音声入力してください。',
   'voice.errSilence': '何も聞こえませんでした。もう一度お試しください。', 'voice.errNetwork': 'この端末の音声認識にはインターネットが必要です。',
   'voice.errOther': '音声認識に失敗しました。もう一度お試しください。', 'voice.noAmount': '金額を聞き取れませんでした。下に入力してください。',
 

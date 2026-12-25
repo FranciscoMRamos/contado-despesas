@@ -15,6 +15,12 @@ npm run build    # versão web final em dist/
 
 `dist/` são ficheiros estáticos e pode ser servida por qualquer alojamento com HTTPS (o microfone e a instalação exigem HTTPS).
 
+## Web e iPhone
+
+A cada envio para `main`, `.github/workflows/web.yml` publica `dist/` no GitHub Pages: https://franciscomramos.github.io/contado-despesas/ (em *Settings > Pages*, a origem tem de ser *GitHub Actions*).
+
+No iPhone, abre o link no Safari e escolhe *Partilhar > Adicionar ao ecrã principal*. Não há widget, e a voz funciona pelo microfone do teclado, porque o iOS não dá reconhecimento de voz às apps web do ecrã principal.
+
 ## Arquitetura
 
 | Pasta | Responsabilidade |

@@ -1,6 +1,6 @@
 import { isAndroid, Voice } from './native';
 
-export type SpeechError = 'permission' | 'unsupported' | 'silence' | 'network' | 'other';
+export type SpeechError = 'permission' | 'unsupported' | 'dictation' | 'silence' | 'network' | 'other';
 
 export interface SpeechHandlers {
   onPartial(text: string): void;
@@ -76,6 +76,12 @@ interface WebRecognition {
 }
 
 function listenWeb(locale: string, h: SpeechHandlers): SpeechSession {
+  // Aberta a partir do ecrã principal do iPhone, a app não tem reconhecimento de voz (WebKit 225298):
+  // o microfone pode ficar a ouvir para sempre sem dar erro. Só o iOS define `navigator.standalone`.
+  if ((navigator as { standalone?: boolean }).standalone) {
+    queueMicrotask(() => h.onError('dictation'));
+    return { stop() {}, cancel() {} };
+  }
   const w = window as unknown as Record<string, (new () => WebRecognition) | undefined>;
   const Recognition = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   if (!Recognition) {
