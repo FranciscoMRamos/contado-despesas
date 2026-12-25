@@ -24,6 +24,8 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
 wait_for() {
   for _ in $(seq 25); do
     xy=$(find_xy "$1"); [ -n "$xy" ] && return 0
+    # O aviso de que o ecrã inicial do Android não responde ainda pode aparecer por cima; não é da Contado.
+    if [ -n "$(find_xy "Pixel Launcher isn")" ]; then xy=$(find_xy "Wait"); [ -n "$xy" ] && adb shell input tap $xy; fi
     sleep 1
   done
   echo "FALHOU: não apareceu \"$1\""; shot "falha"; adb logcat -d | grep -E "$PKG|Capacitor|FATAL" | tail -40; exit 1
