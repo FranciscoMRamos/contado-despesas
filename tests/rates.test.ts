@@ -221,5 +221,5 @@ it('quem vem da versão 1.2 fica com tudo em euros', async () => {
 
 it('o CSV traz o valor na moeda principal e o que foi pago', () => {
   const e = createConverter('EUR', [], undefined, INITIAL).value(expense('2026-12-01', 1000, { currency: 'JPY' }));
-  expect(toCsv(['x'], [e], 'EUR', () => 'Casa', (d) => d).split('\r\n')[1]).toBe('2026-12-01;Teste;Casa;5;1000;JPY;');
+  expect(toCsv(['x'], [e], 'EUR', () => 'Casa').split('\r\n')[1]).toBe('2026-12-01;Teste;Casa;5;1000;JPY;');
 });

@@ -1,10 +1,9 @@
-import { ChevronRight, Coins, Download, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
+import { ChevronRight, Coins, Download, FileDown, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createBackup, mergeBackup, parseBackup } from '../data/backup';
 import { toCsv } from '../data/csv';
 import type { Settings as SettingsData } from '../data/db';
-import { loadDemo, removeDemo } from '../data/demo';
-import { deleteAllExpenses, updateSettings } from '../data/repository';
+import { deleteAllExpenses, removeDemo, updateSettings } from '../data/repository';
 import { LANGS, LANGUAGES } from '../i18n/languages';
 import { exportFile } from '../platform/files';
 import { useInstallPrompt } from '../platform/install';
@@ -12,11 +11,14 @@ import { isAndroid, Widget } from '../platform/native';
 import { href } from '../router';
 import { useApp } from '../state';
 import { Modal } from '../ui/components';
+import { type Reading, readForImport, SheetImport } from './SheetImport';
 
 export function Settings() {
   const { settings, i18n, expenses, categoryOf, deviceLang, showToast, today } = useApp();
   const { t } = i18n;
   const file = useRef<HTMLInputElement>(null);
+  const sheetFile = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
   const [confirming, setConfirming] = useState(false);
   const install = useInstallPrompt();
   const hasDemo = expenses.some((e) => e.demo);
@@ -34,6 +36,15 @@ export function Settings() {
     } catch (e) {
       console.error(e);
       showToast({ text: t('set.importError') });
+    }
+  };
+
+  const openSheet = async (f: File) => {
+    try {
+      setReading(await readForImport(f, i18n.lang, settings.currency));
+    } catch (e) {
+      console.error(e);
+      showToast({ text: t('xls.error') });
     }
   };
 
@@ -96,15 +107,12 @@ export function Settings() {
             type="button" className="action"
             onClick={exporting(() => exportFile(
               `contado-${today}.csv`,
-              toCsv([t('form.date'), t('form.description'), t('form.category'), `${t('form.amount')} (${settings.currency})`, t('cur.paid'), t('cur.one'), t('form.notes')], expenses, settings.currency, (id) => categoryOf(id).label, i18n.date),
+              toCsv([t('form.date'), t('form.description'), t('form.category'), `${t('form.amount')} (${settings.currency})`, t('cur.paid'), t('cur.one'), t('form.notes')], expenses.filter((e) => !e.demo), settings.currency, (id) => categoryOf(id).label),
               'text/csv',
             ))}
-          ><FileSpreadsheet size={20} />{t('set.exportCsv')}</button>
-          {hasDemo ? (
-            <button type="button" className="action" onClick={() => void removeDemo().then(() => showToast({ text: t('set.demoRemoved') }))}><FlaskConical size={20} />{t('set.demoRemove')}</button>
-          ) : (
-            <button type="button" className="action" onClick={() => void loadDemo()}><FlaskConical size={20} />{t('set.demoAdd')}</button>
-          )}
+          ><FileDown size={20} />{t('set.exportCsv')}</button>
+          <button type="button" className="action" onClick={() => sheetFile.current?.click()}><FileSpreadsheet size={20} />{t('xls.import')}</button>
+          {hasDemo && <button type="button" className="action" onClick={() => void removeDemo().then(() => showToast({ text: t('set.demoRemoved') }))}><FlaskConical size={20} />{t('set.demoRemove')}</button>}
           {expenses.length > 0 && <button type="button" className="action action-danger" onClick={() => setConfirming(true)}><Trash2 size={20} />{t('set.deleteAll')}</button>}
         </div>
         <input
@@ -115,9 +123,19 @@ export function Settings() {
             if (f) void importBackup(f);
           }}
         />
+        <input
+          // Os telemóveis Android dão tipos diferentes aos CSV; um filtro deixaria alguns por escolher.
+          ref={sheetFile} type="file" accept={isAndroid ? undefined : '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'} hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void openSheet(f);
+          }}
+        />
       </section>
       <p className="muted version">Contado · {t('set.version', { v: __APP_VERSION__ })}</p>
 
+      {reading && <SheetImport {...reading} onClose={() => setReading(null)} />}
       {confirming && (
         <Modal title={t('set.deleteAllTitle')} onClose={() => setConfirming(false)}>
           <div className="form">

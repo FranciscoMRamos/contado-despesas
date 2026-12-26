@@ -2,10 +2,11 @@ import { monthLimitStatus, type LimitLevel, type LimitStatus } from '../domain/l
 import { periodOf } from '../domain/periods';
 import { createConverter, roundNicely, type Converter, type RateDay } from '../domain/rates';
 import { nextOccurrence, occurrencesBetween } from '../domain/recurring';
-import type { Category, Cents, DayKey, Expense, Recurring, Repeat, ValuedExpense } from '../domain/types';
+import { COLOR_IDS, type Category, type Cents, type DayKey, type Expense, type Recurring, type Repeat, type ValuedExpense } from '../domain/types';
 import { fold } from '../domain/text';
-import { db, DEFAULT_SETTINGS, type Settings } from './db';
+import { db, DEFAULT_SETTINGS, defaultCategories, type Settings } from './db';
 import { INITIAL_RATES } from './initialRates';
+import { categoryKeyOf, type Sheet } from './sheet';
 
 /*
  * Única porta de escrita da app. Para sincronizar entre dispositivos no futuro,
@@ -197,5 +198,73 @@ export const setMainCurrency = (currency: string) =>
     });
     await updateSettings({ currency });
   });
+
+export interface ImportPlan {
+  expenses: Expense[];
+  /** Categorias do ficheiro que não existem aqui. */
+  categories: Category[];
+  /** Linhas de despesas que já cá estavam. */
+  repeated: number;
+}
+
+/**
+ * O que importar esta folha acrescenta, sem gravar nada. Uma despesa com a mesma data, valor,
+ * moeda e nome já existe; se o ficheiro tiver mais iguais do que há aqui, só entram as que faltam.
+ */
+export const planImport = (sheet: Sheet): Promise<ImportPlan> =>
+  db.transaction('r', db.expenses, db.categories, async () => {
+    const existing = await db.categories.orderBy('order').toArray();
+    const signature = (e: Pick<Expense, 'date' | 'amount' | 'currency' | 'description'>) => [e.date, e.amount, e.currency, fold(e.description)].join('|');
+    const here = new Map<string, number>();
+    for (const e of await db.expenses.toArray()) if (!e.demo) here.set(signature(e), (here.get(signature(e)) ?? 0) + 1);
+
+    const categories: Category[] = [];
+    const categoryFor = (name: string): string => {
+      const all = [...existing, ...categories];
+      const key = name ? categoryKeyOf(name) : 'other';
+      const found = all.find((c) => c.name !== null && fold(c.name) === fold(name)) ?? all.find((c) => c.name === null && c.key === key);
+      if (found) return found.id;
+      if (!name && existing[0]) return existing[0].id;
+      // Uma categoria inicial que foi eliminada volta como era; qualquer outra é criada com o nome do ficheiro.
+      const initial = key && !all.some((c) => c.key === key) ? defaultCategories().find((c) => c.key === key) : undefined;
+      const created: Category = initial ?? {
+        id: newId(), key: null, name, color: COLOR_IDS[all.length % COLOR_IDS.length]!, icon: 'shapes',
+        order: Math.max(0, ...all.map((c) => c.order)) + 1, updatedAt: 0,
+      };
+      categories.push(created);
+      return created.id;
+    };
+
+    const now = Date.now();
+    const expenses: Expense[] = [];
+    sheet.rows.forEach((row, i) => {
+      const left = here.get(signature(row)) ?? 0;
+      if (left > 0) return void here.set(signature(row), left - 1);
+      const { category, ...content } = row;
+      // O ficheiro vem das mais recentes para as mais antigas; `createdAt` mantém essa ordem dentro do dia.
+      expenses.push({ ...content, id: newId(), categoryId: categoryFor(category), createdAt: now - i, updatedAt: now });
+    });
+    return { expenses, categories, repeated: sheet.rows.length - expenses.length };
+  });
+
+/** Acrescenta as despesas novas da folha, sem mudar nem apagar as que já existem, e devolve quantas foram. */
+export const importSheet = (sheet: Sheet): Promise<number> =>
+  db.transaction('rw', db.expenses, db.categories, db.meta, async () => {
+    // Refaz o plano aqui dentro, para importar duas vezes seguidas nunca duplicar.
+    const { expenses, categories } = await planImport(sheet);
+    await adoptCurrency(sheet.main);
+    await db.categories.bulkAdd(categories);
+    await db.expenses.bulkAdd(expenses);
+    return expenses.length;
+  });
+
+/** Num dispositivo sem despesas e sem moeda escolhida, a moeda principal passa a ser a dos dados importados. */
+export const adoptCurrency = async (currency: string | undefined): Promise<void> => {
+  const chosen = ((await db.meta.get('settings'))?.value as Partial<Settings> | undefined)?.currency;
+  if (currency && !chosen && !(await db.expenses.count())) await updateSettings({ currency });
+};
+
+/** Só para quem carregou despesas de demonstração até à versão 1.3; a app já não as cria. */
+export const removeDemo = () => db.expenses.filter((e) => e.demo === true).delete();
 
 export const deleteAllExpenses = () => db.expenses.clear();

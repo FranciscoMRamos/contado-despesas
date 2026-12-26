@@ -2,8 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { createBackup, mergeBackup, parseBackup } from '../src/data/backup';
 import { db, ensureSeeded } from '../src/data/db';
-import { loadDemo, removeDemo } from '../src/data/demo';
-import { deleteCategory, findTwin, loadSettings, saveCategory, saveExpense, updateSettings } from '../src/data/repository';
+import { deleteCategory, findTwin, loadSettings, removeDemo, saveCategory, saveExpense, updateSettings } from '../src/data/repository';
 
 const input = (id: string, over = {}) => ({ id, amount: 5000, currency: 'EUR', description: ' Gasóleo ', categoryId: 'cat-transport', date: '2026-12-23', notes: '', ...over });
 
@@ -63,9 +62,8 @@ it('a cópia de segurança restaura tudo e importar duas vezes não duplica', as
 
 it('os dados de demonstração saem sem tocar nos reais', async () => {
   await saveExpense(input('a'));
-  await loadDemo();
-  await loadDemo();
-  expect(await db.expenses.count()).toBeGreaterThan(200);
+  const real = (await db.expenses.get('a'))!;
+  await db.expenses.bulkPut([0, 1, 2].map((i) => ({ ...real, id: `demo-0-${i}`, demo: true })));
   await removeDemo();
   expect((await db.expenses.toArray()).map((e) => e.id)).toEqual(['a']);
 });
