@@ -19,7 +19,7 @@ export interface Expense {
   /** Instantes em ms; `updatedAt` permite uma futura sincronização entre dispositivos. */
   createdAt: number;
   updatedAt: number;
-  /** Marcada quando pertence aos dados de demonstração. */
+  /** Despesa de demonstração, que a app criava até à versão 1.3; ainda pode existir em dispositivos e cópias. */
   demo?: boolean;
   /** Regra que a criou, se for uma despesa automática. */
   recurringId?: string;

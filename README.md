@@ -26,7 +26,7 @@ No iPhone, abre o link no Safari e escolhe *Partilhar > Adicionar ao ecrã princ
 | Pasta | Responsabilidade |
 | --- | --- |
 | `src/domain` | Regras puras, sem interface: dinheiro, datas, períodos, estatísticas, interpretação da voz |
-| `src/data` | Base de dados local (IndexedDB), taxas de câmbio, cópias de segurança, CSV, demonstração |
+| `src/data` | Base de dados local (IndexedDB), taxas de câmbio, cópias de segurança, exportar e importar Excel |
 | `src/platform` | O que muda entre web e Android: voz, widget, notificações, ficheiros |
 | `src/i18n` | Os 9 idiomas e os formatos de moeda e data |
 | `src/features` | Um ficheiro por ecrã |
@@ -47,6 +47,7 @@ Regras que mantêm os cálculos certos:
 - As taxas vêm do Frankfurter (bancos centrais) e, em reserva, da currency-api (`src/data/ratesSource.ts`). Os pedidos só levam datas e códigos de moedas. `src/data/initialRates.ts` serve quem nunca teve internet; convém renová-lo em cada versão.
 - Os nomes e símbolos das moedas vão dentro da app (`currencyData.ts`, gerado por `scripts/currency-data.mjs`), porque o Android só conhece os das mais comuns.
 - Ao mudar a moeda principal, os limites são convertidos uma vez e arredondados.
+- A importação do Excel (`src/data/sheet.ts`) aceita `.xlsx` e `.csv` e reconhece as colunas pelo título, em qualquer dos 9 idiomas: mudar um título em `src/i18n/locales` deixa de reconhecer os ficheiros antigos. Só acrescenta; uma despesa com a mesma data, valor, moeda e nome já existe.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
 

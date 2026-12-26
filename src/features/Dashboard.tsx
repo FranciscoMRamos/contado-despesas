@@ -4,7 +4,6 @@ import { monthLimitStatus } from '../domain/limits';
 import { bucketsOf, periodOf } from '../domain/periods';
 import { inRange, sum, totalsByCategory } from '../domain/stats';
 import type { ValuedExpense } from '../domain/types';
-import { loadDemo } from '../data/demo';
 import { go, href } from '../router';
 import { useApp } from '../state';
 import { CategoryBadge, ExpenseRow } from '../ui/components';
@@ -53,7 +52,6 @@ export function Dashboard({ onOpen }: { onOpen: (e: ValuedExpense) => void }) {
         <section className="card empty">
           <h2>{t('dash.emptyTitle')}</h2>
           <p>{t('dash.emptyBody')}</p>
-          <button type="button" className="button quiet" onClick={() => void loadDemo()}>{t('dash.demo')}</button>
         </section>
       ) : (
         <>

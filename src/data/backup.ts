@@ -3,8 +3,8 @@ import { isValidDay } from '../domain/dates';
 import { MAX_AMOUNT } from '../domain/money';
 import type { RateDay } from '../domain/rates';
 import { COLOR_IDS, DEFAULT_CATEGORY_KEYS, type Category, type Expense, type Recurring } from '../domain/types';
-import { db, type Settings } from './db';
-import { loadSettings, saveDayRates, updateSettings } from './repository';
+import { db } from './db';
+import { adoptCurrency, loadSettings, saveDayRates } from './repository';
 
 export interface Backup {
   app: 'contado';
@@ -71,9 +71,7 @@ export function parseBackup(text: string): Backup {
  */
 export const mergeBackup = (b: Backup): Promise<number> =>
   db.transaction('rw', db.expenses, db.categories, db.recurring, db.rates, db.meta, async () => {
-    // Num dispositivo sem despesas e sem moeda escolhida, a moeda principal é a da cópia.
-    const chosen = ((await db.meta.get('settings'))?.value as Partial<Settings> | undefined)?.currency;
-    if (!chosen && !(await db.expenses.count())) await updateSettings({ currency: b.currency });
+    await adoptCurrency(b.currency);
     await saveDayRates(b.rates);
     const newer = <T extends { id: string; updatedAt: number }>(incoming: T[], current: (T | undefined)[]) =>
       incoming.filter((x, i) => !current[i] || x.updatedAt > current[i]!.updatedAt);
