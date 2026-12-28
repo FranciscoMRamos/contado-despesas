@@ -49,6 +49,11 @@ export const ru: Dictionary = {
   'hist.none': 'Нет расходов, подходящих под фильтры.', 'hist.empty': 'Здесь появятся записанные расходы.', 'hist.more': 'Показать ещё',
   'hist.anyDate': 'Любая дата', 'hist.filters': 'Фильтры',
 
+  'hist.select': 'Выбрать',
+  'hist.selectAll': 'Выбрать все',
+  'hist.deleteTitle': 'Удалить {n}?',
+  'hist.deleteBody': 'Всего {amount}. Сразу после этого удаление можно отменить.',
+
   'cats.new': 'Новая категория', 'cats.edit': 'Изменить категорию', 'cats.name': 'Название', 'cats.color': 'Цвет', 'cats.icon': 'Значок',
   'cats.errName': 'Введите название.', 'cats.errTaken': 'Категория с таким названием уже есть.', 'cats.deleteTitle': 'Удалить «{name}»?',
   'cats.deleteEmpty': 'В этой категории нет расходов.', 'cats.deleteMove': 'Расходы этой категории не пропадут. Перенести в:',

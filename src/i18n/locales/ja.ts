@@ -49,6 +49,11 @@ export const ja: Dictionary = {
   'hist.none': '条件に合う支出はありません。', 'hist.empty': '記録した支出がここに表示されます。', 'hist.more': 'もっと見る',
   'hist.anyDate': 'すべての日付', 'hist.filters': '絞り込み',
 
+  'hist.select': '選択',
+  'hist.selectAll': 'すべて選択',
+  'hist.deleteTitle': '{n}を削除しますか？',
+  'hist.deleteBody': '合計 {amount}。削除した直後なら元に戻せます。',
+
   'cats.new': '新しいカテゴリ', 'cats.edit': 'カテゴリを編集', 'cats.name': '名前', 'cats.color': '色', 'cats.icon': 'アイコン',
   'cats.errName': '名前を入力してください。', 'cats.errTaken': '同じ名前のカテゴリがあります。', 'cats.deleteTitle': '「{name}」を削除しますか？',
   'cats.deleteEmpty': 'このカテゴリに支出はありません。', 'cats.deleteMove': 'このカテゴリの支出は失われません。移動先：',

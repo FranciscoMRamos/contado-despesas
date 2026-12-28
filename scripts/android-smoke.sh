@@ -90,6 +90,11 @@ tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
 adb shell input keyevent KEYCODE_ENTER
 wait_for "Spent in"; tap "History"
 wait_for "US\$10,00"; shot 14-convertida; echo "OK: despesa noutra moeda"
+# Seleção: manter o dedo numa despesa, o botão voltar sai da seleção, e eliminar as duas de uma vez.
+wait_for "Taxi"; adb shell input swipe $xy $xy 900; wait_for "Select all"; shot 15-selecao
+adb shell input keyevent KEYCODE_BACK; sleep 1; wait_for "Select"; [ -z "$(find_xy "Select all")" ] || { echo "FALHOU: voltar não saiu da seleção"; exit 1; }
+tap "Select"; tap "Select all"; tap "Delete"; wait_for "Delete 2 expenses?"; shot 16-confirmar
+adb shell input keyevent KEYCODE_BACK; sleep 1; wait_for "Select all"; echo "OK: seleção de várias despesas"
 # Só contam as falhas da Contado: o uiautomator, que lê o ecrã, também pode cair e regista-as da mesma forma.
 adb logcat -d | grep -E "AndroidRuntime: Process: $PKG|Fatal signal .*$PKG|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

@@ -49,6 +49,11 @@ export const en: Dictionary = {
   'hist.none': 'No expenses match the filters.', 'hist.empty': 'Expenses you record will appear here.', 'hist.more': 'Show more',
   'hist.anyDate': 'Any date', 'hist.filters': 'Filters',
 
+  'hist.select': 'Select',
+  'hist.selectAll': 'Select all',
+  'hist.deleteTitle': 'Delete {n}?',
+  'hist.deleteBody': '{amount} in total. You can undo this right after.',
+
   'cats.new': 'New category', 'cats.edit': 'Edit category', 'cats.name': 'Name', 'cats.color': 'Colour', 'cats.icon': 'Icon',
   'cats.errName': 'Enter a name.', 'cats.errTaken': 'A category with that name already exists.', 'cats.deleteTitle': 'Delete "{name}"?',
   'cats.deleteEmpty': 'This category has no expenses.', 'cats.deleteMove': "Expenses in this category won't be lost. Move them to:",

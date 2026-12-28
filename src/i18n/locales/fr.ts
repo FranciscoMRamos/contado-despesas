@@ -49,6 +49,11 @@ export const fr: Dictionary = {
   'hist.none': 'Aucune dépense ne correspond aux filtres.', 'hist.empty': 'Les dépenses enregistrées apparaîtront ici.', 'hist.more': 'Afficher plus',
   'hist.anyDate': 'Toutes les dates', 'hist.filters': 'Filtres',
 
+  'hist.select': 'Sélectionner',
+  'hist.selectAll': 'Tout sélectionner',
+  'hist.deleteTitle': 'Supprimer {n} ?',
+  'hist.deleteBody': '{amount} au total. Vous pourrez annuler juste après.',
+
   'cats.new': 'Nouvelle catégorie', 'cats.edit': 'Modifier la catégorie', 'cats.name': 'Nom', 'cats.color': 'Couleur', 'cats.icon': 'Icône',
   'cats.errName': 'Saisissez un nom.', 'cats.errTaken': 'Une catégorie porte déjà ce nom.', 'cats.deleteTitle': 'Supprimer « {name} » ?',
   'cats.deleteEmpty': 'Cette catégorie n\'a aucune dépense.', 'cats.deleteMove': 'Les dépenses de cette catégorie ne sont pas perdues. Elles passent dans :',

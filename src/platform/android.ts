@@ -3,6 +3,9 @@ import { go, ROUTES } from '../router';
 import { isAndroid } from './native';
 import { LIMIT_URL } from './notify';
 
+/** Pedido de voltar atrás. Um ecrã que o trate chama `preventDefault()`. */
+export const BACK_EVENT = 'contado:voltar';
+
 /** Liga o botão "voltar" e os toques no widget e nos atalhos do ícone. */
 export function connectAndroid(): void {
   if (!isAndroid) return;
@@ -10,6 +13,7 @@ export function connectAndroid(): void {
   void App.addListener('backButton', () => {
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
     if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    else if (!window.dispatchEvent(new Event(BACK_EVENT, { cancelable: true }))) return;
     else if ((location.hash || '#/') !== `#${ROUTES.dashboard}`) go('dashboard');
     else void App.minimizeApp();
   });

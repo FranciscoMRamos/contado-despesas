@@ -49,6 +49,11 @@ export const de: Dictionary = {
   'hist.none': 'Keine Ausgabe passt zu den Filtern.', 'hist.empty': 'Deine erfassten Ausgaben erscheinen hier.', 'hist.more': 'Mehr anzeigen',
   'hist.anyDate': 'Beliebiges Datum', 'hist.filters': 'Filter',
 
+  'hist.select': 'Auswählen',
+  'hist.selectAll': 'Alle auswählen',
+  'hist.deleteTitle': '{n} löschen?',
+  'hist.deleteBody': 'Insgesamt {amount}. Du kannst es direkt danach rückgängig machen.',
+
   'cats.new': 'Neue Kategorie', 'cats.edit': 'Kategorie bearbeiten', 'cats.name': 'Name', 'cats.color': 'Farbe', 'cats.icon': 'Symbol',
   'cats.errName': 'Gib einen Namen ein.', 'cats.errTaken': 'Eine Kategorie mit diesem Namen gibt es schon.', 'cats.deleteTitle': '„{name}“ löschen?',
   'cats.deleteEmpty': 'Diese Kategorie hat keine Ausgaben.', 'cats.deleteMove': 'Die Ausgaben dieser Kategorie gehen nicht verloren. Verschieben nach:',

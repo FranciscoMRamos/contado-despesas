@@ -118,8 +118,23 @@ section.card > .expense-list { padding: 0; margin: -8px -10px; }
 .day h2 { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 0; }
 .day h2 small { font-weight: 450; }
 .result-summary { display: flex; align-items: center; gap: 12px; padding: 0 6px; min-height: 36px; flex-wrap: wrap; }
-.result-summary .link { margin-left: auto; }
+.result-summary strong { margin-right: auto; }
 .more { justify-self: center; }
+
+/* ---- Seleção de várias despesas ---- */
+.expense { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.expense.is-selected { background: var(--primary-soft); }
+.select-mark { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 7px; border-radius: 50%; border: 2px solid var(--axis); }
+.is-selected .select-mark { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.is-selecting { padding-bottom: 76px; }
+.select-bar { position: fixed; z-index: 9; inset: auto 10px calc(var(--nav-h) + 10px + var(--sab)); display: flex; align-items: center; gap: 8px; max-width: 640px; margin-inline: auto; padding: 8px 10px 8px 4px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 28px rgb(8 13 26 / .25); }
+.select-bar > span { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.select-bar .icon-button { margin-right: -6px; }
+@media (max-width: 479px) {
+  .select-bar .button { padding-inline: 14px; }
+  .select-bar .button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.select-bar :disabled { opacity: .4; cursor: default; }
 
 /* ---- Filtros ---- */
 .filters { display: grid; gap: 12px; }
@@ -378,7 +393,10 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
   .tiles-stats .tile-main { grid-column: auto; }
   .toast-area { bottom: 28px; left: 236px; }
   .limit-area { left: 236px; }
+  .select-bar { bottom: 24px; left: calc(236px + 10px); }
 }
+/* O aviso fica por cima da barra de seleção, nunca a tapá-la. */
+.shell:has(.select-bar) .toast-area { margin-bottom: 84px; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
   .mic-on { animation: none; box-shadow: 0 0 0 10px color-mix(in srgb, var(--voice) 40%, transparent); }

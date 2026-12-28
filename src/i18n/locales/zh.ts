@@ -49,6 +49,11 @@ export const zh: Dictionary = {
   'hist.none': '没有符合条件的支出。', 'hist.empty': '记录的支出会显示在这里。', 'hist.more': '显示更多',
   'hist.anyDate': '任意日期', 'hist.filters': '筛选',
 
+  'hist.select': '选择',
+  'hist.selectAll': '全选',
+  'hist.deleteTitle': '删除{n}？',
+  'hist.deleteBody': '共 {amount}。删除后可以立即撤销。',
+
   'cats.new': '新分类', 'cats.edit': '编辑分类', 'cats.name': '名称', 'cats.color': '颜色', 'cats.icon': '图标',
   'cats.errName': '请输入名称。', 'cats.errTaken': '已有同名分类。', 'cats.deleteTitle': '删除“{name}”？',
   'cats.deleteEmpty': '此分类没有支出。', 'cats.deleteMove': '此分类的支出不会丢失，将移至：',

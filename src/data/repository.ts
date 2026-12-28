@@ -51,6 +51,7 @@ export const saveExpense = (input: ExpenseInput, repeat?: { every: Repeat; today
   });
 
 export const deleteExpense = (id: string) => db.expenses.delete(id);
+export const deleteExpenses = (ids: readonly string[]) => db.expenses.bulkDelete([...ids]);
 
 /** Anula o registo de uma despesa nova e da regra criada com ela. */
 export const undoNewExpense = (id: string) =>
@@ -90,13 +91,15 @@ export const createDueExpenses = (today: DayKey): Promise<number> =>
     return created;
   });
 
-/** Repõe uma despesa sem os campos calculados, que nunca se guardam. */
-export const restoreExpense = (e: Expense) => {
-  const row: Partial<ValuedExpense> = { ...e };
-  delete row.value;
-  delete row.rate;
-  return db.expenses.put(row as Expense);
-};
+/** Repõe despesas sem os campos calculados, que nunca se guardam. */
+export const restoreExpenses = (list: readonly Expense[]) =>
+  db.expenses.bulkPut(list.map((e) => {
+    const row: Partial<ValuedExpense> = { ...e };
+    delete row.value;
+    delete row.rate;
+    return row as Expense;
+  }));
+export const restoreExpense = (e: Expense) => restoreExpenses([e]);
 
 /** Outra despesa com a mesma data, valor e nome: provável repetição. */
 export const findTwin = (list: readonly Expense[], e: { id: string; amount: number; currency: string; description: string; date: DayKey }) =>

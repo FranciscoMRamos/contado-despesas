@@ -48,6 +48,11 @@ export const pt = {
   'hist.none': 'Nenhuma despesa corresponde aos filtros.', 'hist.empty': 'As despesas que registares aparecem aqui.', 'hist.more': 'Mostrar mais',
   'hist.anyDate': 'Qualquer data', 'hist.filters': 'Filtros',
 
+  'hist.select': 'Selecionar',
+  'hist.selectAll': 'Selecionar tudo',
+  'hist.deleteTitle': 'Eliminar {n}?',
+  'hist.deleteBody': 'No total, {amount}. Podes anular logo a seguir.',
+
   'cats.new': 'Nova categoria', 'cats.edit': 'Editar categoria', 'cats.name': 'Nome', 'cats.color': 'Cor', 'cats.icon': 'Ícone',
   'cats.errName': 'Escreve um nome.', 'cats.errTaken': 'Já existe uma categoria com esse nome.', 'cats.deleteTitle': 'Eliminar "{name}"?',
   'cats.deleteEmpty': 'Esta categoria não tem despesas.', 'cats.deleteMove': 'As despesas desta categoria não se perdem. Passam para:',

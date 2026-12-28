@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { createBackup, mergeBackup, parseBackup } from '../src/data/backup';
 import { db, ensureSeeded } from '../src/data/db';
-import { deleteCategory, findTwin, loadSettings, removeDemo, saveCategory, saveExpense, updateSettings } from '../src/data/repository';
+import { deleteCategory, deleteExpenses, findTwin, loadSettings, removeDemo, restoreExpenses, saveCategory, saveExpense, updateSettings } from '../src/data/repository';
 
 const input = (id: string, over = {}) => ({ id, amount: 5000, currency: 'EUR', description: ' Gasóleo ', categoryId: 'cat-transport', date: '2026-12-23', notes: '', ...over });
 
@@ -66,4 +66,13 @@ it('os dados de demonstração saem sem tocar nos reais', async () => {
   await db.expenses.bulkPut([0, 1, 2].map((i) => ({ ...real, id: `demo-0-${i}`, demo: true })));
   await removeDemo();
   expect((await db.expenses.toArray()).map((e) => e.id)).toEqual(['a']);
+});
+
+it('elimina só as despesas escolhidas e repõe-nas iguais', async () => {
+  for (const id of ['a', 'b', 'c']) await saveExpense(input(id));
+  const before = await db.expenses.bulkGet(['a', 'c']);
+  await deleteExpenses(['a', 'c']);
+  expect((await db.expenses.toArray()).map((e) => e.id)).toEqual(['b']);
+  await restoreExpenses(before.map((e) => ({ ...e!, value: 1, rate: { day: '2026-12-23', exact: true } })));
+  expect(await db.expenses.bulkGet(['a', 'c'])).toEqual(before);
 });
