@@ -1,0 +1,53 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 4411 ms
+Starting: Intent { cmp=pt.contado.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: pt.contado.app/.MainActivity
+TotalTime: 3418
+WaitTime: 3500
+Complete
+OK: o tutorial avança com um toque e salta-se na segunda dica
+Starting: Intent { act=android.intent.action.VIEW dat=contado://adicionar/... cmp=pt.contado.app/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: pt.contado.app/.MainActivity
+TotalTime: 0
+WaitTime: 41
+Complete
+Starting: Intent { cmp=pt.contado.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: pt.contado.app/.MainActivity
+TotalTime: 3900
+WaitTime: 3913
+Complete
+OK: a despesa sobreviveu a fechar a app
+-rw------- 1 u0_a209 u0_a209 1663 2026-12-28 21:45 contado-snapshot.json
+OK: cópia de recuperação criada
+OK: o widget mostra o total do mês
+OK: o widget abre a voz
+Starting: Intent { act=android.intent.action.VIEW dat=contado://inicio/... cmp=pt.contado.app/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: pt.contado.app/.MainActivity
+TotalTime: 0
+WaitTime: 6
+Complete
+OK: a notificação abre as estatísticas da categoria
+Starting: Intent { act=android.intent.action.VIEW dat=contado://adicionar/... cmp=pt.contado.app/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: pt.contado.app/.MainActivity
+TotalTime: 0
+WaitTime: 5
+Complete
+OK: despesa noutra moeda
+OK: seleção de várias despesas
+TUDO OK
