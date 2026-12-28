@@ -1,5 +1,6 @@
 import { ChartNoAxesColumn, Coins, Gauge, House, List, Mic, Plus, Repeat, Settings as Gear, Shapes, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { updateSettings } from './data/repository';
 import type { ValuedExpense } from './domain/types';
 import { Categories } from './features/Categories';
 import { Currencies } from './features/Currencies';
@@ -10,6 +11,7 @@ import { Limits } from './features/Limits';
 import { RecurringExpenses } from './features/RecurringExpenses';
 import { Settings } from './features/Settings';
 import { Stats } from './features/Stats';
+import { Tutorial } from './features/Tutorial';
 import { Voice } from './features/Voice';
 import type { Key } from './i18n';
 import { go, href, useLocation, type Route } from './router';
@@ -29,10 +31,11 @@ const NAV: { route: Route; label: Key; icon: LucideIcon; desktopOnly?: boolean }
 ];
 
 export function App() {
-  const { i18n } = useApp();
+  const { i18n, settings } = useApp();
   const { t } = i18n;
   const { route, params } = useLocation();
   const [editing, setEditing] = useState<ValuedExpense | null>(null);
+  const [tutorialClosed, setTutorialClosed] = useState(false);
 
   useEffect(() => {
     setEditing(null);
@@ -79,6 +82,10 @@ export function App() {
         <Modal title={t('form.edit')} onClose={() => setEditing(null)}>
           <ExpenseForm expense={editing} onDone={() => setEditing(null)} />
         </Modal>
+      )}
+      {/* Só no ecrã inicial, para não tapar a voz ou o formulário a quem abre a app pelo widget. */}
+      {route === 'dashboard' && !settings.tutorialSeen && !tutorialClosed && (
+        <Tutorial onClose={() => { setTutorialClosed(true); updateSettings({ tutorialSeen: true }).catch(console.error); }} />
       )}
       <ToastHost />
     </div>

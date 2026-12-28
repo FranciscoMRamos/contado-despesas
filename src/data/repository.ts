@@ -51,6 +51,7 @@ export const saveExpense = (input: ExpenseInput, repeat?: { every: Repeat; today
   });
 
 export const deleteExpense = (id: string) => db.expenses.delete(id);
+export const deleteExpenses = (ids: readonly string[]) => db.expenses.bulkDelete([...ids]);
 
 /** Anula o registo de uma despesa nova e da regra criada com ela. */
 export const undoNewExpense = (id: string) =>
@@ -90,13 +91,15 @@ export const createDueExpenses = (today: DayKey): Promise<number> =>
     return created;
   });
 
-/** Repõe uma despesa sem os campos calculados, que nunca se guardam. */
-export const restoreExpense = (e: Expense) => {
-  const row: Partial<ValuedExpense> = { ...e };
-  delete row.value;
-  delete row.rate;
-  return db.expenses.put(row as Expense);
-};
+/** Repõe despesas sem os campos calculados, que nunca se guardam. */
+export const restoreExpenses = (list: readonly Expense[]) =>
+  db.expenses.bulkPut(list.map((e) => {
+    const row: Partial<ValuedExpense> = { ...e };
+    delete row.value;
+    delete row.rate;
+    return row as Expense;
+  }));
+export const restoreExpense = (e: Expense) => restoreExpenses([e]);
 
 /** Outra despesa com a mesma data, valor e nome: provável repetição. */
 export const findTwin = (list: readonly Expense[], e: { id: string; amount: number; currency: string; description: string; date: DayKey }) =>
@@ -154,14 +157,13 @@ export const deleteCategory = (id: string, moveTo: string) =>
     await db.categories.delete(id);
   });
 
-export const loadSettings = async (): Promise<Settings> => ({
-  ...DEFAULT_SETTINGS,
-  ...((await db.meta.get('settings'))?.value as Partial<Settings> | undefined),
-});
+const chosenSettings = async () => (await db.meta.get('settings'))?.value as Partial<Settings> | undefined;
+export const loadSettings = async (): Promise<Settings> => ({ ...DEFAULT_SETTINGS, ...(await chosenSettings()) });
 
+/** Guarda só o que foi escolhido: `adoptCurrency` precisa de saber se a moeda foi. */
 export const updateSettings = (patch: Partial<Settings>) =>
   db.transaction('rw', db.meta, async () => {
-    await db.meta.put({ key: 'settings', value: { ...(await loadSettings()), ...patch } });
+    await db.meta.put({ key: 'settings', value: { ...(await chosenSettings()), ...patch } });
   });
 
 export const loadLatestRates = async (): Promise<RateDay | undefined> =>
@@ -260,8 +262,7 @@ export const importSheet = (sheet: Sheet): Promise<number> =>
 
 /** Num dispositivo sem despesas e sem moeda escolhida, a moeda principal passa a ser a dos dados importados. */
 export const adoptCurrency = async (currency: string | undefined): Promise<void> => {
-  const chosen = ((await db.meta.get('settings'))?.value as Partial<Settings> | undefined)?.currency;
-  if (currency && !chosen && !(await db.expenses.count())) await updateSettings({ currency });
+  if (currency && !(await chosenSettings())?.currency && !(await db.expenses.count())) await updateSettings({ currency });
 };
 
 /** Só para quem carregou despesas de demonstração até à versão 1.3; a app já não as cria. */

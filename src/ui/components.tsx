@@ -1,5 +1,5 @@
-import { CalendarDays, Repeat, TriangleAlert, X } from 'lucide-react';
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { CalendarDays, Check, Repeat, TriangleAlert, X } from 'lucide-react';
+import { useEffect, useId, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { FIRST_DAY } from '../domain/dates';
 import type { ColorId, DayKey, ValuedExpense } from '../domain/types';
 import type { NamedCategory } from '../domain/voice/suggest';
@@ -20,8 +20,8 @@ export function CategoryBadge({ category, small }: { category: Pick<NamedCategor
   );
 }
 
-/** Janela modal nativa: prende o foco, fecha com Esc ou ao tocar fora. */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Janela modal nativa: prende o foco, fecha com Esc ou, sem `keepOnOutsideTap`, ao tocar fora. */
+export function Modal({ title, onClose, keepOnOutsideTap, children }: { title: string; onClose: () => void; keepOnOutsideTap?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { i18n } = useApp();
   const id = useId();
@@ -43,7 +43,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         e.preventDefault();
         onClose();
       }}
-      onMouseDown={(e) => e.target === ref.current && onClose()}
+      onMouseDown={(e) => !keepOnOutsideTap && e.target === ref.current && onClose()}
     >
       <div className="modal-body">
         <header className="modal-head">
@@ -57,8 +57,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /**
- * O seletor de datas nativo com o texto no formato do idioma da app (DD/MM/AAAA em
- * português), porque os navegadores mostram a data no formato do sistema.
+ * O seletor de datas nativo com o texto no formato escolhido nas definições, porque os navegadores mostram a data no formato do sistema.
  */
 export function DateField({ value, onChange, label, placeholder, min, max, invalid }: {
   value: DayKey | ''; onChange: (value: DayKey | '') => void; label: string;
@@ -105,13 +104,48 @@ export function CategoryFilter({ selected, onChange }: { selected: ReadonlySet<s
   );
 }
 
-export function ExpenseRow({ expense, onOpen, showDate }: { expense: ValuedExpense; onOpen: (e: ValuedExpense) => void; showDate?: boolean }) {
+const HOLD_MS = 450;
+
+/** Chama `onHold` ao manter o dedo; o toque que se segue não conta e deslizar a lista cancela. */
+function useHold(onHold: (() => void) | undefined) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const start = useRef({ x: 0, y: 0 });
+  const held = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return {
+    handlers: {
+      onPointerDown: (e: PointerEvent) => {
+        held.current = false;
+        if (!onHold || e.pointerType === 'mouse') return;
+        start.current = { x: e.clientX, y: e.clientY };
+        stop();
+        timer.current = setTimeout(() => { held.current = true; onHold(); }, HOLD_MS);
+      },
+      onPointerMove: (e: PointerEvent) => { if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) stop(); },
+      onPointerUp: stop,
+      onPointerCancel: stop,
+    },
+    /** Verdadeiro uma vez, para o clique que o fim do toque provoca. */
+    wasHeld: () => {
+      const was = held.current;
+      held.current = false;
+      return was;
+    },
+  };
+}
+
+/** `selected` só existe enquanto se escolhem várias despesas; nesse modo, `onOpen` marca ou desmarca. */
+export function ExpenseRow({ expense, onOpen, showDate, selected, onHold }: {
+  expense: ValuedExpense; onOpen: (e: ValuedExpense) => void; showDate?: boolean; selected?: boolean; onHold?: (e: ValuedExpense) => void;
+}) {
+  const hold = useHold(onHold && (() => onHold(expense)));
   const { categoryOf, i18n, today } = useApp();
   const category = categoryOf(expense.categoryId);
   return (
     <li>
-      <button type="button" className="expense" onClick={() => onOpen(expense)}>
-        <CategoryBadge category={category} />
+      <button type="button" className={selected ? 'expense is-selected' : 'expense'} aria-pressed={selected} {...hold.handlers} onClick={() => { if (!hold.wasHeld()) onOpen(expense); }}>
+        {selected === undefined ? <CategoryBadge category={category} /> : <span className="select-mark" aria-hidden>{selected && <Check size={18} strokeWidth={3} />}</span>}
         <span className="expense-main">
           <strong>{expense.description}</strong>
           <small>

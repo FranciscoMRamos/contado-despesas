@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { BASE } from '../domain/currencies';
+import type { DateFormat, NumberFormat } from '../domain/formats';
 import type { RateDay } from '../domain/rates';
 import { DEFAULT_CATEGORY_KEYS, type Category, type ColorId, type DefaultCategoryKey, type Expense, type Recurring } from '../domain/types';
 
@@ -11,8 +12,15 @@ export interface Settings {
   voiceAutoSave: boolean;
   /** Moeda principal: a dos totais, das estatísticas e dos limites. */
   currency: string;
+  /** "auto" segue o idioma da app. */
+  dateFormat: DateFormat | 'auto';
+  numberFormat: NumberFormat;
+  /** O tutorial já foi visto ou saltado. */
+  tutorialSeen: boolean;
 }
-export const DEFAULT_SETTINGS: Settings = { language: 'auto', theme: 'auto', voiceAutoSave: false, currency: BASE };
+export const DEFAULT_SETTINGS: Settings = {
+  language: 'auto', theme: 'auto', voiceAutoSave: false, currency: BASE, dateFormat: 'auto', numberFormat: '.,', tutorialSeen: false,
+};
 
 interface MetaRow { key: string; value: unknown }
 

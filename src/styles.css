@@ -118,8 +118,23 @@ section.card > .expense-list { padding: 0; margin: -8px -10px; }
 .day h2 { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 0; }
 .day h2 small { font-weight: 450; }
 .result-summary { display: flex; align-items: center; gap: 12px; padding: 0 6px; min-height: 36px; flex-wrap: wrap; }
-.result-summary .link { margin-left: auto; }
+.result-summary strong { margin-right: auto; }
 .more { justify-self: center; }
+
+/* ---- Seleção de várias despesas ---- */
+.expense { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.expense.is-selected { background: var(--primary-soft); }
+.select-mark { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 7px; border-radius: 50%; border: 2px solid var(--axis); }
+.is-selected .select-mark { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.is-selecting { padding-bottom: 76px; }
+.select-bar { position: fixed; z-index: 9; inset: auto 10px calc(var(--nav-h) + 10px + var(--sab)); display: flex; align-items: center; gap: 8px; max-width: 640px; margin-inline: auto; padding: 8px 10px 8px 4px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 28px rgb(8 13 26 / .25); }
+.select-bar > span { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.select-bar .icon-button { margin-right: -6px; }
+@media (max-width: 479px) {
+  .select-bar .button { padding-inline: 14px; }
+  .select-bar .button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.select-bar :disabled { opacity: .4; cursor: default; }
 
 /* ---- Filtros ---- */
 .filters { display: grid; gap: 12px; }
@@ -301,6 +316,30 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
 .action-danger, .action-danger svg { color: var(--danger); }
 .version { text-align: center; font-size: .85rem; }
 
+/* ---- Tutorial ---- */
+.tour-open { margin: -6px -8px -6px 0; color: var(--warn); }
+.tour, .tour-step { display: grid; gap: 18px; }
+.tour-step { position: relative; }
+.tour-taps { position: absolute; inset: 0; display: flex; }
+.tour-taps button { flex: 1; border-radius: var(--radius); }
+.tour-taps .tour-back { flex: 0 0 33%; }
+.tour-art { height: 172px; padding: 16px; border-radius: var(--radius); background: var(--primary-soft); display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; overflow: hidden; }
+.tour-voice { flex-direction: column; }
+.tour-voice .mic { width: 76px; height: 76px; flex: none; }
+.tour-settings { flex-wrap: wrap; align-content: center; }
+.tour-card { width: min(100%, 340px); padding: 6px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); text-align: start; }
+.tour-card.limit-row { padding: 16px; }
+.tour-bars { display: flex; align-items: flex-end; gap: 10px; width: min(100%, 260px); height: 100%; }
+.tour-bars i { flex: 1; border-radius: 6px 6px 0 0; background: var(--chart); }
+.tour-text { display: grid; align-content: start; gap: 6px; min-height: 9.5rem; }
+.tour-text h3 { margin: 0; font-size: 1.25rem; font-weight: 680; line-height: 1.25; text-wrap: balance; }
+.tour-text p { color: var(--ink-2); }
+@media (max-height: 640px) { .tour, .tour-step { gap: 12px; } .tour-art { height: 124px; padding: 10px; } .tour-voice .mic { width: 56px; height: 56px; } .tour-history .expense { padding: 4px 10px; } }
+.tour-dots { display: flex; justify-content: center; gap: 7px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--axis); }
+.tour-dots .is-current { width: 22px; background: var(--primary); }
+.tour-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+
 /* ---- Janelas e avisos ---- */
 .modal { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 26px 26px 0 0; background: var(--surface); color: var(--ink); }
 .modal::backdrop { background: rgb(8 13 26 / .5); }
@@ -354,7 +393,10 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
   .tiles-stats .tile-main { grid-column: auto; }
   .toast-area { bottom: 28px; left: 236px; }
   .limit-area { left: 236px; }
+  .select-bar { bottom: 24px; left: calc(236px + 10px); }
 }
+/* O aviso fica por cima da barra de seleção, nunca a tapá-la. */
+.shell:has(.select-bar) .toast-area { margin-bottom: 84px; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
   .mic-on { animation: none; box-shadow: 0 0 0 10px color-mix(in srgb, var(--voice) 40%, transparent); }

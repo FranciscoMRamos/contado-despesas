@@ -11,6 +11,7 @@ import { ja } from './locales/ja';
 import { BASE, CURRENCIES, digitsOf, unitOf } from '../domain/currencies';
 import { NAMES, SYMBOLS } from '../domain/currencyData';
 import { addDays, toUTC } from '../domain/dates';
+import { formatDay, type DateFormat, type NumberFormat } from '../domain/formats';
 import { periodOf, type Period } from '../domain/periods';
 import type { Cents, DayKey } from '../domain/types';
 
@@ -19,12 +20,19 @@ export const DICTIONARIES: Record<Lang, Dictionary> = { pt, en, es, it, de, fr, 
 export type { Key };
 export type I18n = ReturnType<typeof createI18n>;
 
+export interface Formats { date: DateFormat | 'auto'; number: NumberFormat }
+export const DEFAULT_FORMATS: Formats = { date: 'auto', number: '.,' };
+
 /** Textos e formatos (moeda, datas, números) de um idioma. `main` é a moeda principal. */
-export function createI18n(lang: Lang, main: string = BASE) {
+export function createI18n(lang: Lang, main: string = BASE, { date: dateFormat, number: numberFormat }: Formats = DEFAULT_FORMATS) {
   const dict = DICTIONARIES[lang];
   const { locale } = LANGUAGES[lang];
   const t = (key: Key, vars: Record<string, string | number> = {}): string =>
     dict[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''));
+
+  // O idioma decide onde fica o símbolo; os separadores são os que o utilizador escolheu.
+  const separators: Partial<Record<string, string>> = { group: numberFormat[0]!.replace(' ', '\u00a0'), decimal: numberFormat[1] };
+  const write = (f: Intl.NumberFormat, n: number) => f.formatToParts(n).map((p) => separators[p.type] ?? p.value).join('');
 
   const date = (options: Intl.DateTimeFormatOptions) => {
     const f = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
@@ -52,9 +60,10 @@ export function createI18n(lang: Lang, main: string = BASE) {
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const plural = new Intl.PluralRules(locale);
 
-  // Em português, espanhol, italiano e francês o formato longo dá DD/MM/AAAA.
-  const short = date({ day: '2-digit', month: '2-digit', year: 'numeric' });
-  const dayMonth = date({ day: '2-digit', month: '2-digit' });
+  const numeric = dateFormat === 'auto' ? LANGUAGES[lang].date : dateFormat;
+  const short = (d: DayKey) => formatDay(d, numeric);
+  // Em alemão, o dia e o mês sem o ano levam ponto no fim: "28.12."
+  const dayMonth = (d: DayKey) => formatDay(d, numeric, false) + (lang === 'de' && numeric === 'd.m.y' ? '.' : '');
   const month = date({ month: 'long' });
   const monthShort = date({ month: 'short' });
   const monthYear = date({ month: 'long', year: 'numeric' });
@@ -64,7 +73,9 @@ export function createI18n(lang: Lang, main: string = BASE) {
 
   const range = (start: DayKey, end: DayKey): string => {
     if (start === end) return short(start);
-    return start.slice(0, 4) === end.slice(0, 4) ? `${dayMonth(start)} – ${short(end)}` : `${short(start)} – ${short(end)}`;
+    if (start.slice(0, 4) !== end.slice(0, 4)) return `${short(start)} – ${short(end)}`;
+    // O ano aparece uma só vez, na ponta em que o formato o escreve.
+    return numeric.startsWith('y') ? `${short(start)} – ${dayMonth(end)}` : `${dayMonth(start)} – ${short(end)}`;
   };
 
   return {
@@ -72,19 +83,19 @@ export function createI18n(lang: Lang, main: string = BASE) {
     locale,
     t,
     /** Na moeda principal, se não se disser outra. A partir de um milhão, sem cêntimos, para caber nos ecrãs. */
-    money: (c: Cents, code = main) => format(code, Math.abs(c) >= 1_000_000 * unitOf(code) ? 'round' : 'full').format(c / unitOf(code)),
+    money: (c: Cents, code = main) => write(format(code, Math.abs(c) >= 1_000_000 * unitOf(code) ? 'round' : 'full'), c / unitOf(code)),
     /** Para eixos: sem cêntimos, abreviado a partir de 10 000. */
-    moneyAxis: (c: Cents) => format(main, Math.abs(c) >= 10_000 * unit ? 'compact' : 'round').format(c / unit),
+    moneyAxis: (c: Cents) => write(format(main, Math.abs(c) >= 10_000 * unit ? 'compact' : 'round'), c / unit),
     currencyName: (code: string) => capital(names[CURRENCIES.indexOf(code)] ?? code),
     currencySymbol: (code: string) => SYMBOLS[code]?.[0] ?? code,
-    rate: (n: number) => rate.format(n),
-    number: (n: number) => count.format(n),
+    rate: (n: number) => write(rate, n),
+    number: (n: number) => write(count, n),
     percent: (r: number) => percent.format(r),
-    decimal: (1.5).toLocaleString(locale).charAt(1),
+    decimal: numberFormat[1]!,
     expenses: (n: number) => {
       const rule = plural.select(n);
       const form = rule === 'one' || rule === 'few' || rule === 'many' ? rule : 'other';
-      return t(`common.expenses.${form}`, { n: count.format(n) });
+      return t(`common.expenses.${form}`, { n: write(count, n) });
     },
     date: short,
     dayMonth,

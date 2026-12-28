@@ -88,7 +88,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const main = converter?.main ?? DEFAULT_SETTINGS.currency;
   const chosen = settings?.language ?? DEFAULT_SETTINGS.language;
   const lang = LANGS.find((l) => l === chosen) ?? deviceLang;
-  const i18n = useMemo(() => createI18n(lang, main), [lang, main]);
+  const { dateFormat, numberFormat } = settings ?? DEFAULT_SETTINGS;
+  const i18n = useMemo(() => createI18n(lang, main, { date: dateFormat, number: numberFormat }), [lang, main, dateFormat, numberFormat]);
   const expenses = useMemo(() => converter && rawExpenses?.map(converter.value), [rawExpenses, converter]);
 
   const categories = useMemo(
