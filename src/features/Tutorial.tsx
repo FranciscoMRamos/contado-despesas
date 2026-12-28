@@ -15,6 +15,8 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const step = STEPS[index]!;
   const last = index === STEPS.length - 1;
+  const next = () => (last ? onClose() : setIndex(index + 1));
+  const back = () => setIndex(Math.max(0, index - 1));
   const money = (units: number) => i18n.money(Math.round(units * unitOf(settings.currency)));
 
   const row = (key: DefaultCategoryKey, units: number) => {
@@ -45,20 +47,31 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t('tour.title')} onClose={onClose} keepOnOutsideTap>
-      <div className="tour">
-        <div className={`tour-art tour-${step}`} aria-hidden>{art[step]}</div>
-        <div className="tour-text" aria-live="polite">
-          <h3>{t(`tour.${step}`)}</h3>
-          <p>{t(`tour.${step}Body`, { add: t('nav.add'), voice: t('nav.voice'), stats: t('nav.stats'), history: t('nav.history'), settings: t('nav.settings'), repeat: t('auto.repeat') })}</p>
+      <div
+        className="tour"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' && !last) next();
+          if (e.key === 'ArrowLeft') back();
+        }}
+      >
+        <div className="tour-step">
+          <div className={`tour-art tour-${step}`} aria-hidden>{art[step]}</div>
+          <div className="tour-text" aria-live="polite">
+            <h3>{t(`tour.${step}`)}</h3>
+            <p>{t(`tour.${step}Body`, { add: t('nav.add'), voice: t('nav.voice'), stats: t('nav.stats'), history: t('nav.history'), settings: t('nav.settings'), repeat: t('auto.repeat') })}</p>
+          </div>
+          {/* Como nas stories: tocar no lado esquerdo recua e no resto avança. */}
+          <div className="tour-taps">
+            {index > 0 && <button type="button" className="tour-back" aria-label={t('tour.back')} onClick={back} />}
+            <button type="button" tabIndex={-1} aria-hidden onClick={next} />
+          </div>
         </div>
         <div className="tour-dots" role="img" aria-label={`${index + 1}/${STEPS.length}`}>
           {STEPS.map((s) => <i key={s} className={s === step ? 'is-current' : ''} />)}
         </div>
         <div className="tour-actions">
-          {index > 0
-            ? <button type="button" className="button quiet" onClick={() => setIndex(index - 1)}>{t('tour.back')}</button>
-            : <button type="button" className="button quiet" onClick={onClose}>{t('tour.skip')}</button>}
-          <button type="button" className="button primary" data-autofocus onClick={() => (last ? onClose() : setIndex(index + 1))}>{t(last ? 'tour.done' : 'tour.next')}</button>
+          {!last && <button type="button" className="button quiet" onClick={onClose}>{t('tour.skip')}</button>}
+          <button type="button" className="button primary" data-autofocus onClick={next}>{t(last ? 'tour.done' : 'tour.next')}</button>
         </div>
       </div>
     </Modal>

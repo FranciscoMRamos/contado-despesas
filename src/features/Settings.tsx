@@ -60,9 +60,10 @@ export function Settings() {
 
   return (
     <div className="page page-narrow">
-      <h1>{t('nav.settings')}</h1>
-
-      <button type="button" className="card row-link tour-open" onClick={() => setTutorial(true)}><Lightbulb size={20} /><span>{t('tour.open')}</span><ChevronRight size={18} /></button>
+      <header className="page-head">
+        <h1>{t('nav.settings')}</h1>
+        <button type="button" className="icon-button tour-open" aria-label={t('tour.open')} title={t('tour.open')} onClick={() => setTutorial(true)}><Lightbulb size={24} /></button>
+      </header>
 
       <a className="card row-link" href={href('recurring')}><Repeat size={20} /><span>{t('auto.title')}</span><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('limits')}><Gauge size={20} /><span>{t('limit.title')}</span><ChevronRight size={18} /></a>

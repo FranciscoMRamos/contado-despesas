@@ -38,7 +38,7 @@ adb shell settings put global hide_error_dialogs 1
 adb install -r "$APK"
 adb shell am start -W -n $PKG/.MainActivity
 wait_for "Record an expense in seconds"; shot 0-tutorial
-tap "Next"; wait_for "Or say it out loud"; tap "Back"; tap "Skip"; echo "OK: o tutorial aparece e pode saltar-se"
+tap "Record an expense in seconds"; wait_for "Or say it out loud"; tap "Skip"; echo "OK: o tutorial avança com um toque e salta-se na segunda dica"
 wait_for "Record your first expense"; shot 1-inicio
 
 adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity

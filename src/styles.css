@@ -302,9 +302,12 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
 .version { text-align: center; font-size: .85rem; }
 
 /* ---- Tutorial ---- */
-.tour-open { width: 100%; }
-.tour-open > svg:first-child { color: var(--warn); }
-.tour { display: grid; gap: 18px; }
+.tour-open { margin: -6px -8px -6px 0; color: var(--warn); }
+.tour, .tour-step { display: grid; gap: 18px; }
+.tour-step { position: relative; }
+.tour-taps { position: absolute; inset: 0; display: flex; }
+.tour-taps button { flex: 1; border-radius: var(--radius); }
+.tour-taps .tour-back { flex: 0 0 33%; }
 .tour-art { height: 172px; padding: 16px; border-radius: var(--radius); background: var(--primary-soft); display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; overflow: hidden; }
 .tour-voice { flex-direction: column; }
 .tour-voice .mic { width: 76px; height: 76px; flex: none; }
@@ -316,11 +319,11 @@ section.card > .limit-list:has(a) { margin: -8px -10px; }
 .tour-text { display: grid; align-content: start; gap: 6px; min-height: 9.5rem; }
 .tour-text h3 { margin: 0; font-size: 1.25rem; font-weight: 680; line-height: 1.25; text-wrap: balance; }
 .tour-text p { color: var(--ink-2); }
-@media (max-height: 640px) { .tour { gap: 12px; } .tour-art { height: 124px; padding: 10px; } .tour-voice .mic { width: 56px; height: 56px; } .tour-history .expense { padding: 4px 10px; } }
+@media (max-height: 640px) { .tour, .tour-step { gap: 12px; } .tour-art { height: 124px; padding: 10px; } .tour-voice .mic { width: 56px; height: 56px; } .tour-history .expense { padding: 4px 10px; } }
 .tour-dots { display: flex; justify-content: center; gap: 7px; }
 .tour-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--axis); }
 .tour-dots .is-current { width: 22px; background: var(--primary); }
-.tour-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tour-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
 /* ---- Janelas e avisos ---- */
 .modal { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 26px 26px 0 0; background: var(--surface); color: var(--ink); }
