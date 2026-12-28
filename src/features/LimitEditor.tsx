@@ -34,7 +34,7 @@ export function LimitEditor({ category, onClose }: { category: NamedCategory; on
 
   return (
     <Modal title={category.label} onClose={onClose}>
-      <form className="form" noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (cents) void store(cents); else setError(t('form.errAmount')); }}>
+      <form className="form" noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (cents) void store(cents); else setError(t('form.errAmount', { example: `12${i18n.decimal}50` })); }}>
         <label className="amount-field">
           <span className="field-label">{t('limit.one')}</span>
           <span className="amount-box">

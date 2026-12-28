@@ -37,6 +37,8 @@ tap() { wait_for "$1"; adb shell input tap $xy; sleep 1; }
 adb shell settings put global hide_error_dialogs 1
 adb install -r "$APK"
 adb shell am start -W -n $PKG/.MainActivity
+wait_for "Record an expense in seconds"; shot 0-tutorial
+tap "Next"; wait_for "Or say it out loud"; tap "Back"; tap "Skip"; echo "OK: o tutorial aparece e pode saltar-se"
 wait_for "Record your first expense"; shot 1-inicio
 
 adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
@@ -46,11 +48,12 @@ shot 2-adicionar
 tap "Description"  # tocar na etiqueta põe o cursor no campo
 adb shell input text "Dinner"; sleep 1
 adb shell input keyevent KEYCODE_ENTER
-wait_for "12.50"; shot 3-guardada
+wait_for "12,50"; shot 3-guardada
 
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 wait_for "1 recorded in total"; shot 4-persistiu
+[ -z "$(find_xy "Skip")" ] || { echo "FALHOU: o tutorial voltou a aparecer"; exit 1; }
 echo "OK: a despesa sobreviveu a fechar a app"
 
 adb shell run-as $PKG true 2>/dev/null || true
@@ -63,7 +66,7 @@ for label in "Add to home screen" "Add automatically" "Add to Home screen" "ADD 
   xy=$(find_xy "$label"); [ -n "$xy" ] && adb shell input tap $xy && break
 done
 sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 6-widget
-wait_for "12.50"; echo "OK: o widget mostra o total do mês"
+wait_for "12,50"; echo "OK: o widget mostra o total do mês"
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 tap "Speak"; sleep 2; shot 7-voz-pelo-widget
 wait_for "Add by voice"; echo "OK: o widget abre a voz"
@@ -76,7 +79,7 @@ adb shell input keyevent KEYCODE_ENTER
 wait_for "Restaurants: over the limit"; shot 9-aviso-na-app
 adb shell cmd statusbar expand-notifications; sleep 2; shot 10-notificacao
 tap "Restaurants: over the limit"
-wait_for "€2.50 over the limit"; shot 11-estatisticas; echo "OK: a notificação abre as estatísticas da categoria"
+wait_for "€2,50 over the limit"; shot 11-estatisticas; echo "OK: a notificação abre as estatísticas da categoria"
 # Moedas: registar uma despesa em dólares e ver o valor original ao lado do convertido.
 adb shell am start -W -a android.intent.action.VIEW -d contado://adicionar -n $PKG/.MainActivity
 wait_for "New expense"; sleep 1
@@ -86,7 +89,7 @@ tap "US Dollar"; sleep 1
 tap "Description"; adb shell input text "Taxi"; sleep 1; shot 13-dolares
 adb shell input keyevent KEYCODE_ENTER
 wait_for "Spent in"; tap "History"
-wait_for "US\$10.00"; shot 14-convertida; echo "OK: despesa noutra moeda"
+wait_for "US\$10,00"; shot 14-convertida; echo "OK: despesa noutra moeda"
 # Só contam as falhas da Contado: o uiautomator, que lê o ecrã, também pode cair e regista-as da mesma forma.
 adb logcat -d | grep -E "AndroidRuntime: Process: $PKG|Fatal signal .*$PKG|ANR in $PKG" -A8 && exit 1
 echo "TUDO OK"

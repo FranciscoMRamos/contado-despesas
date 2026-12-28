@@ -20,8 +20,8 @@ export function CategoryBadge({ category, small }: { category: Pick<NamedCategor
   );
 }
 
-/** Janela modal nativa: prende o foco, fecha com Esc ou ao tocar fora. */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Janela modal nativa: prende o foco, fecha com Esc ou, sem `keepOnOutsideTap`, ao tocar fora. */
+export function Modal({ title, onClose, keepOnOutsideTap, children }: { title: string; onClose: () => void; keepOnOutsideTap?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { i18n } = useApp();
   const id = useId();
@@ -43,7 +43,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         e.preventDefault();
         onClose();
       }}
-      onMouseDown={(e) => e.target === ref.current && onClose()}
+      onMouseDown={(e) => !keepOnOutsideTap && e.target === ref.current && onClose()}
     >
       <div className="modal-body">
         <header className="modal-head">
@@ -57,8 +57,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /**
- * O seletor de datas nativo com o texto no formato do idioma da app (DD/MM/AAAA em
- * português), porque os navegadores mostram a data no formato do sistema.
+ * O seletor de datas nativo com o texto no formato escolhido nas definições, porque os navegadores mostram a data no formato do sistema.
  */
 export function DateField({ value, onChange, label, placeholder, min, max, invalid }: {
   value: DayKey | ''; onChange: (value: DayKey | '') => void; label: string;

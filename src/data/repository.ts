@@ -154,14 +154,13 @@ export const deleteCategory = (id: string, moveTo: string) =>
     await db.categories.delete(id);
   });
 
-export const loadSettings = async (): Promise<Settings> => ({
-  ...DEFAULT_SETTINGS,
-  ...((await db.meta.get('settings'))?.value as Partial<Settings> | undefined),
-});
+const chosenSettings = async () => (await db.meta.get('settings'))?.value as Partial<Settings> | undefined;
+export const loadSettings = async (): Promise<Settings> => ({ ...DEFAULT_SETTINGS, ...(await chosenSettings()) });
 
+/** Guarda só o que foi escolhido: `adoptCurrency` precisa de saber se a moeda foi. */
 export const updateSettings = (patch: Partial<Settings>) =>
   db.transaction('rw', db.meta, async () => {
-    await db.meta.put({ key: 'settings', value: { ...(await loadSettings()), ...patch } });
+    await db.meta.put({ key: 'settings', value: { ...(await chosenSettings()), ...patch } });
   });
 
 export const loadLatestRates = async (): Promise<RateDay | undefined> =>
@@ -260,8 +259,7 @@ export const importSheet = (sheet: Sheet): Promise<number> =>
 
 /** Num dispositivo sem despesas e sem moeda escolhida, a moeda principal passa a ser a dos dados importados. */
 export const adoptCurrency = async (currency: string | undefined): Promise<void> => {
-  const chosen = ((await db.meta.get('settings'))?.value as Partial<Settings> | undefined)?.currency;
-  if (currency && !chosen && !(await db.expenses.count())) await updateSettings({ currency });
+  if (currency && !(await chosenSettings())?.currency && !(await db.expenses.count())) await updateSettings({ currency });
 };
 
 /** Só para quem carregou despesas de demonstração até à versão 1.3; a app já não as cria. */

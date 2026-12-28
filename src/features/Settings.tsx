@@ -1,9 +1,11 @@
-import { ChevronRight, Coins, Download, FileDown, FileSpreadsheet, FlaskConical, Gauge, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
+import { ChevronRight, Coins, Download, FileDown, FileSpreadsheet, FlaskConical, Gauge, Lightbulb, MonitorDown, Repeat, Shapes, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createBackup, mergeBackup, parseBackup } from '../data/backup';
 import { toCsv } from '../data/csv';
 import type { Settings as SettingsData } from '../data/db';
+import { unitOf } from '../domain/currencies';
 import { deleteAllExpenses, removeDemo, updateSettings } from '../data/repository';
+import { DATE_FORMATS, datePattern, NUMBER_FORMATS, numberSample, type DateFormat, type NumberFormat } from '../domain/formats';
 import { LANGS, LANGUAGES } from '../i18n/languages';
 import { exportFile } from '../platform/files';
 import { useInstallPrompt } from '../platform/install';
@@ -12,6 +14,7 @@ import { href } from '../router';
 import { useApp } from '../state';
 import { Modal } from '../ui/components';
 import { type Reading, readForImport, SheetImport } from './SheetImport';
+import { Tutorial } from './Tutorial';
 
 export function Settings() {
   const { settings, i18n, expenses, categoryOf, deviceLang, showToast, today } = useApp();
@@ -19,7 +22,9 @@ export function Settings() {
   const file = useRef<HTMLInputElement>(null);
   const sheetFile = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState<Reading | null>(null);
+  const [tutorial, setTutorial] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const pattern = (f: DateFormat) => datePattern(f, t('set.dateLetters'));
   const install = useInstallPrompt();
   const hasDemo = expenses.some((e) => e.demo);
 
@@ -57,6 +62,8 @@ export function Settings() {
     <div className="page page-narrow">
       <h1>{t('nav.settings')}</h1>
 
+      <button type="button" className="card row-link tour-open" onClick={() => setTutorial(true)}><Lightbulb size={20} /><span>{t('tour.open')}</span><ChevronRight size={18} /></button>
+
       <a className="card row-link" href={href('recurring')}><Repeat size={20} /><span>{t('auto.title')}</span><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('limits')}><Gauge size={20} /><span>{t('limit.title')}</span><ChevronRight size={18} /></a>
       <a className="card row-link" href={href('currencies')}><Coins size={20} /><span>{t('cur.title')}</span><small>{settings.currency}</small><ChevronRight size={18} /></a>
@@ -76,6 +83,19 @@ export function Settings() {
             <option value="auto">{t('set.themeAuto')}</option>
             <option value="light">{t('set.themeLight')}</option>
             <option value="dark">{t('set.themeDark')}</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>{t('set.dateFormat')}<small>{i18n.date(today)}</small></span>
+          <select className="input" value={settings.dateFormat} onChange={(e) => void updateSettings({ dateFormat: e.target.value as SettingsData['dateFormat'] })}>
+            <option value="auto">{t('set.dateAuto', { format: pattern(LANGUAGES[i18n.lang].date) })}</option>
+            {DATE_FORMATS.map((f) => <option key={f} value={f}>{pattern(f)}</option>)}
+          </select>
+        </label>
+        <label className="setting">
+          <span>{t('set.numberFormat')}<small>{i18n.money(Math.round(100_000.89 * unitOf(settings.currency)))}</small></span>
+          <select className="input" value={settings.numberFormat} onChange={(e) => void updateSettings({ numberFormat: e.target.value as NumberFormat })}>
+            {NUMBER_FORMATS.map((f) => <option key={f} value={f}>{numberSample(f)}</option>)}
           </select>
         </label>
       </section>
@@ -135,6 +155,7 @@ export function Settings() {
       </section>
       <p className="muted version">Contado · {t('set.version', { v: __APP_VERSION__ })}</p>
 
+      {tutorial && <Tutorial onClose={() => setTutorial(false)} />}
       {reading && <SheetImport {...reading} onClose={() => setReading(null)} />}
       {confirming && (
         <Modal title={t('set.deleteAllTitle')} onClose={() => setConfirming(false)}>

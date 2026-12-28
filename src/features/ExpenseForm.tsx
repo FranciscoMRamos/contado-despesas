@@ -55,7 +55,7 @@ export function ExpenseForm({ expense, rule, draft, onDone, autoFocus, allowAnot
   const categoryId = picked ?? suggestCategory(description, i18n.lang, categories, expenses);
   const cents = parseMoney(amount, digits);
   const errors = {
-    amount: !cents ? t('form.errAmount') : null,
+    amount: !cents ? t('form.errAmount', { example: `12${i18n.decimal}50` }) : null,
     description: !description.trim() ? t('form.errDescription') : null,
     category: !categories.some((c) => c.id === categoryId) ? t('form.errCategory') : null,
     date: !isValidDay(date) ? t('form.errDate') : date < FIRST_DAY ? t('form.errOld', { date: i18n.date(FIRST_DAY) }) : null,

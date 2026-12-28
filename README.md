@@ -48,6 +48,8 @@ Regras que mantêm os cálculos certos:
 - Os nomes e símbolos das moedas vão dentro da app (`currencyData.ts`, gerado por `scripts/currency-data.mjs`), porque o Android só conhece os das mais comuns.
 - Ao mudar a moeda principal, os limites são convertidos uma vez e arredondados.
 - A importação do Excel (`src/data/sheet.ts`) aceita `.xlsx` e `.csv` e reconhece as colunas pelo título, em qualquer dos 9 idiomas: mudar um título em `src/i18n/locales` deixa de reconhecer os ficheiros antigos. Só acrescenta; uma despesa com a mesma data, valor, moeda e nome já existe.
+- O formato das datas e dos valores é uma definição (`src/domain/formats.ts`). Por omissão, as datas seguem o idioma e os valores usam `100.000,89` em todos os idiomas. O Excel exportado não muda, para a importação nunca trocar o dia com o mês.
+- O tutorial (`src/features/Tutorial.tsx`) abre sozinho uma única vez, no ecrã inicial, e volta a ver-se nas definições.
 - Num período a decorrer, a média por dia e a comparação usam só os dias já passados.
 - A vista anual mostra só o ano civil atual; o ano anterior só entra se for pedido.
 
